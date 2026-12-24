@@ -1,0 +1,7 @@
+.te-screen, .font-default, .te-card, .te-card Label, .te-card Button, .te-card TextField, .font-title, .font-number {
+    -unity-font-definition: url("../Fonts/Default.asset");
+    font-size: var(--font-size-normal);
+    color: var(--color-text);
+}
+.font-title, .te-card .font-title { font-size: var(--font-size-large); -unity-font-style: bold; }
+.font-number { -unity-text-align: middle-center; }

@@ -58,8 +58,8 @@ namespace TEngine
 
             private string GetResolutionString(Resolution resolution)
             {
-#if UNITY_6000_0_OR_NEWER
-                return Utility.Text.Format("{0} x {1} @ {2}Hz", resolution.width, resolution.height, resolution.refreshRateRatio);
+#if UNITY_2022_2_OR_NEWER
+                return Utility.Text.Format("{0} x {1} @ {2}Hz", resolution.width, resolution.height, resolution.refreshRateRatio.value.ToString("0.##"));
 #else
                 return Utility.Text.Format("{0} x {1} @ {2}Hz", resolution.width, resolution.height, resolution.refreshRate);
 #endif

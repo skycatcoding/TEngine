@@ -1,8 +1,6 @@
-﻿//#define UGUI
-//#define NGUI
+﻿//#define NGUI
 
 using System;
-using TMPro;
 using UnityEditor;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -32,9 +30,9 @@ namespace TEngine.Localization
 
 		internal static int mShowPlural = -1;
 		#endregion
-		
+
 		#region Key Description
-		
+
 		void OnGUI_KeyList_ShowKeyDetails()
 		{
 			GUI.backgroundColor = Color.Lerp(Color.blue, Color.white, 0.9f);
@@ -85,7 +83,7 @@ namespace TEngine.Localization
 			EditorApplication.update -= RepaintScene;
 			Repaint();
 		}
-		
+
 		void DeleteCurrentKey()
 		{
 			EditorApplication.update -= DeleteCurrentKey;
@@ -155,7 +153,6 @@ namespace TEngine.Localization
 					source = LocalizationManager.GetSourceContaining(IsPrimaryKey ? localizeCmp.SecondaryTerm : localizeCmp.Term);
 			}
 
-
 			if (string.IsNullOrEmpty(Key))
 			{
 				EditorGUILayout.HelpBox( "Select a Term to Localize", MessageType.Info );
@@ -192,7 +189,7 @@ namespace TEngine.Localization
 				}
 				GUILayout.FlexibleSpace();
 				GUILayout.EndHorizontal();
-					
+
 				return null;
 			}
 
@@ -206,7 +203,6 @@ namespace TEngine.Localization
 					termdata.TermType = NewType;
 				GUILayout.EndHorizontal();
 			}
-
 
 			//--[ Description ]---------------------------
 
@@ -348,7 +344,6 @@ namespace TEngine.Localization
                     }
                 }
 
-
                 //-- Add new Specialization -----
                 int newIndex = EditorGUILayout.Popup(-1, SpecializationManager.Singleton.mSpecializations, "DropDown", GUILayout.Width(20));
                 if (newIndex>=0)
@@ -366,7 +361,6 @@ namespace TEngine.Localization
                 }
 
                 GUILayout.FlexibleSpace();
-
 
                 GUI_ShowDisabledLanguagesTranslation = GUILayout.Toggle(GUI_ShowDisabledLanguagesTranslation, new GUIContent("L", "Show Disabled Languages"), "Button", GUILayout.ExpandWidth(false));
 			GUILayout.EndHorizontal();
@@ -391,7 +385,6 @@ namespace TEngine.Localization
 
                 if (GUILayout.Button(source.mLanguages[i].Name, EditorStyles.label, GUILayout.Width(100)))
 					forcePreview = true;
-
 
 				string Translation = termdata.GetTranslation(i, GUI_SelectedSpecialization, editMode:true);
                 if (Translation == null) Translation = string.Empty;
@@ -501,10 +494,6 @@ namespace TEngine.Localization
 						case eTermType.TK2dCollection	: ObjType = typeof(tk2dSpriteCollection); break;
 #endif
 
-#if TextMeshPro
-                        case eTermType.TextMeshPFont	: ObjType = typeof(TMP_FontAsset); break;
-#endif
-
 #if SVG
 						case eTermType.SVGAsset	: ObjType = typeof(SVGImporter.SVGAsset); break;
 #endif
@@ -531,7 +520,7 @@ namespace TEngine.Localization
 						GUI.backgroundColor=GUITools.DarkGray;
 						GUILayout.BeginVertical(LocalizeInspector.GUIStyle_OldTextArea, GUILayout.Height(1));
 						GUILayout.Space(2);
-						
+
 						GUI.backgroundColor = Color.white;
 					}
 
@@ -573,7 +562,7 @@ namespace TEngine.Localization
 						GUILayout.EndVertical();
 					}
 				}
-				
+
 				GUILayout.EndHorizontal();
 				GUI.color = Color.white;
 			}
@@ -604,7 +593,7 @@ namespace TEngine.Localization
 
 			if (mShowPlural == langIdx && string.IsNullOrEmpty (translation))
 				mShowPlural = -1;
-				
+
 			bool allowPlural = hasParameters || translation.Contains("[i2p_");
 
 			if (allowPlural) 
@@ -661,7 +650,7 @@ namespace TEngine.Localization
 			{
 				if (!hasTranslation)
 					GUI.color = new Color(GUI.color.r, GUI.color.g, GUI.color.b, 0.35f);
-				
+
 				GUILayout.BeginHorizontal ();
 					if (showTag)
 						GUILayout.Label (pluralType, EditorStyles.miniLabel, GUILayout.Width(35));
@@ -673,7 +662,7 @@ namespace TEngine.Localization
 						GUI.changed = true;
 						GUIUtility.keyboardControl = 0;
 					}
-					
+
 				GUILayout.EndHorizontal ();
 				if (!hasTranslation)
 					GUI.color = new Color(GUI.color.r, GUI.color.g, GUI.color.b, 1);
@@ -694,7 +683,7 @@ namespace TEngine.Localization
 		{
 			GUIStyle MyStyle = new GUIStyle(GUI.skin.FindStyle("dragtab"));
 			MyStyle.fixedHeight=0;
-			
+
 			GUILayout.BeginHorizontal();
 			for (int i=0; i<Tabs.Length; ++i)
 			{
@@ -757,7 +746,7 @@ namespace TEngine.Localization
 			string sourceCode, sourceText;
 			FindTranslationSource( Key, termdata, TargetLanguageCode, overrideSpecialization, out sourceText, out sourceCode );
 			GoogleTranslation.Translate( sourceText, sourceCode, TargetLanguageCode, onTranslated );
-			
+
 			#endif
 		}
 
@@ -765,7 +754,7 @@ namespace TEngine.Localization
 		{
 			sourceLanguageCode = "auto";
 			sourceText = Key;
-			
+
             for (int i = 0, imax = termdata.Languages.Length; i < imax; ++i)
             {
                 if (mLanguageSource.mLanguages[i].IsEnabled() && !string.IsNullOrEmpty(termdata.Languages[i]))
@@ -779,7 +768,7 @@ namespace TEngine.Localization
                 }
             }
 		}
-		
+
 		#endregion
 	}
 }

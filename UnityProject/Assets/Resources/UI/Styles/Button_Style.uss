@@ -1,0 +1,11 @@
+.te-card Button, .btn-primary {
+    background-image: none;
+    background-color: var(--color-primary);
+    border-width: 0;
+    border-radius: var(--radius-normal);
+    padding: 8px 20px;
+    min-height: 42px;
+    margin: 6px;
+}
+.te-card Button:hover { background-color: #3984f0; }
+.te-card Button:active { background-color: #1552a7; }

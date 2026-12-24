@@ -12,85 +12,210 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f8a0dfbcd6854965bb6ae78627009a53, type: 3}
   m_Name: ScriptGeneratorSetting
   m_EditorClassIdentifier: 
-  useBindComponent: 1
-  genCodePath: Assets/GameScripts/HotFix/GameLogic/UI/Gen
-  impCodePath: Assets/GameScripts/HotFix/GameLogic/UI
-  _namespace: GameLogic
-  _widgetName: item
-  CodeStyle: 1
-  uiGenTypes:
-  - uiTypeName: UIWindow
-    isGeneric: 0
-  - uiTypeName: UIWidget
-    isGeneric: 0
-  NullableEnable: 1
-  scriptGenerateRule:
-  - uiElementRegex: m_go
-    componentName: 0
+  autoGenerate: 0
+  resourceRoot: Assets/AssetRaw/UI
+  scriptRoot: Assets/GameScripts/HotFix/GameLogic/UI
+  namespaceName: GameLogic
+  generatedSuffix: .Generated.cs
+  useMPrefix: 0
+  rules:
+  - prefix: m_go
+    elementType: VisualElement
     isUIWidget: 0
-  - uiElementRegex: m_item
-    componentName: 0
+    isTemplate: 0
+    widgetPattern: '{Name}Widget'
+    generateEvent: 0
+    asyncCallback: 0
+    callbackPattern: On{Name}Changed
+  - prefix: m_tf
+    elementType: VisualElement
+    isUIWidget: 0
+    isTemplate: 0
+    widgetPattern: '{Name}Widget'
+    generateEvent: 0
+    asyncCallback: 0
+    callbackPattern: On{Name}Changed
+  - prefix: m_rect
+    elementType: VisualElement
+    isUIWidget: 0
+    isTemplate: 0
+    widgetPattern: '{Name}Widget'
+    generateEvent: 0
+    asyncCallback: 0
+    callbackPattern: On{Name}Changed
+  - prefix: m_text
+    elementType: Label
+    isUIWidget: 0
+    isTemplate: 0
+    widgetPattern: '{Name}Widget'
+    generateEvent: 0
+    asyncCallback: 0
+    callbackPattern: On{Name}Changed
+  - prefix: m_richText
+    elementType: Label
+    isUIWidget: 0
+    isTemplate: 0
+    widgetPattern: '{Name}Widget'
+    generateEvent: 0
+    asyncCallback: 0
+    callbackPattern: On{Name}Changed
+  - prefix: m_tmp
+    elementType: Label
+    isUIWidget: 0
+    isTemplate: 0
+    widgetPattern: '{Name}Widget'
+    generateEvent: 0
+    asyncCallback: 0
+    callbackPattern: On{Name}Changed
+  - prefix: m_btn
+    elementType: Button
+    isUIWidget: 0
+    isTemplate: 0
+    widgetPattern: '{Name}Widget'
+    generateEvent: 1
+    asyncCallback: 0
+    callbackPattern: OnClick{Name}Btn
+  - prefix: m_img
+    elementType: Image
+    isUIWidget: 0
+    isTemplate: 0
+    widgetPattern: '{Name}Widget'
+    generateEvent: 0
+    asyncCallback: 0
+    callbackPattern: On{Name}Changed
+  - prefix: m_rimg
+    elementType: Image
+    isUIWidget: 0
+    isTemplate: 0
+    widgetPattern: '{Name}Widget'
+    generateEvent: 0
+    asyncCallback: 0
+    callbackPattern: On{Name}Changed
+  - prefix: m_input
+    elementType: TextField
+    isUIWidget: 0
+    isTemplate: 0
+    widgetPattern: '{Name}Widget'
+    generateEvent: 1
+    asyncCallback: 0
+    callbackPattern: On{Name}InputChanged
+  - prefix: m_tmpInput
+    elementType: TextField
+    isUIWidget: 0
+    isTemplate: 0
+    widgetPattern: '{Name}Widget'
+    generateEvent: 1
+    asyncCallback: 0
+    callbackPattern: On{Name}InputChanged
+  - prefix: m_scroll
+    elementType: ScrollView
+    isUIWidget: 0
+    isTemplate: 0
+    widgetPattern: '{Name}Widget'
+    generateEvent: 0
+    asyncCallback: 0
+    callbackPattern: On{Name}Changed
+  - prefix: m_scrollBar
+    elementType: Scroller
+    isUIWidget: 0
+    isTemplate: 0
+    widgetPattern: '{Name}Widget'
+    generateEvent: 0
+    asyncCallback: 0
+    callbackPattern: On{Name}Changed
+  - prefix: m_slider
+    elementType: Slider
+    isUIWidget: 0
+    isTemplate: 0
+    widgetPattern: '{Name}Widget'
+    generateEvent: 1
+    asyncCallback: 0
+    callbackPattern: On{Name}SliderChanged
+  - prefix: m_toggle
+    elementType: Toggle
+    isUIWidget: 0
+    isTemplate: 0
+    widgetPattern: '{Name}Widget'
+    generateEvent: 1
+    asyncCallback: 0
+    callbackPattern: On{Name}ToggleChanged
+  - prefix: m_dropdown
+    elementType: DropdownField
+    isUIWidget: 0
+    isTemplate: 0
+    widgetPattern: '{Name}Widget'
+    generateEvent: 1
+    asyncCallback: 0
+    callbackPattern: On{Name}DropdownChanged
+  - prefix: m_tmpDropdown
+    elementType: DropdownField
+    isUIWidget: 0
+    isTemplate: 0
+    widgetPattern: '{Name}Widget'
+    generateEvent: 1
+    asyncCallback: 0
+    callbackPattern: On{Name}DropdownChanged
+  - prefix: m_list
+    elementType: ListView
+    isUIWidget: 0
+    isTemplate: 0
+    widgetPattern: '{Name}Widget'
+    generateEvent: 0
+    asyncCallback: 0
+    callbackPattern: On{Name}Changed
+  - prefix: m_progress
+    elementType: ProgressBar
+    isUIWidget: 0
+    isTemplate: 0
+    widgetPattern: '{Name}Widget'
+    generateEvent: 0
+    asyncCallback: 0
+    callbackPattern: On{Name}Changed
+  - prefix: m_grid
+    elementType: VisualElement
+    isUIWidget: 0
+    isTemplate: 0
+    widgetPattern: '{Name}Widget'
+    generateEvent: 0
+    asyncCallback: 0
+    callbackPattern: On{Name}Changed
+  - prefix: m_hlay
+    elementType: VisualElement
+    isUIWidget: 0
+    isTemplate: 0
+    widgetPattern: '{Name}Widget'
+    generateEvent: 0
+    asyncCallback: 0
+    callbackPattern: On{Name}Changed
+  - prefix: m_vlay
+    elementType: VisualElement
+    isUIWidget: 0
+    isTemplate: 0
+    widgetPattern: '{Name}Widget'
+    generateEvent: 0
+    asyncCallback: 0
+    callbackPattern: On{Name}Changed
+  - prefix: m_group
+    elementType: VisualElement
+    isUIWidget: 0
+    isTemplate: 0
+    widgetPattern: '{Name}Widget'
+    generateEvent: 0
+    asyncCallback: 0
+    callbackPattern: On{Name}Changed
+  - prefix: m_canvasGroup
+    elementType: VisualElement
+    isUIWidget: 0
+    isTemplate: 0
+    widgetPattern: '{Name}Widget'
+    generateEvent: 0
+    asyncCallback: 0
+    callbackPattern: On{Name}Changed
+  - prefix: m_item
+    elementType: VisualElement
     isUIWidget: 1
-  - uiElementRegex: m_tf
-    componentName: 1
-    isUIWidget: 0
-  - uiElementRegex: m_rect
-    componentName: 2
-    isUIWidget: 0
-  - uiElementRegex: m_text
-    componentName: 3
-    isUIWidget: 0
-  - uiElementRegex: m_richText
-    componentName: 4
-    isUIWidget: 0
-  - uiElementRegex: m_btn
-    componentName: 5
-    isUIWidget: 0
-  - uiElementRegex: m_img
-    componentName: 6
-    isUIWidget: 0
-  - uiElementRegex: m_rimg
-    componentName: 7
-    isUIWidget: 0
-  - uiElementRegex: m_scrollBar
-    componentName: 9
-    isUIWidget: 0
-  - uiElementRegex: m_scroll
-    componentName: 8
-    isUIWidget: 0
-  - uiElementRegex: m_input
-    componentName: 10
-    isUIWidget: 0
-  - uiElementRegex: m_grid
-    componentName: 11
-    isUIWidget: 0
-  - uiElementRegex: m_hlay
-    componentName: 12
-    isUIWidget: 0
-  - uiElementRegex: m_vlay
-    componentName: 13
-    isUIWidget: 0
-  - uiElementRegex: m_slider
-    componentName: 14
-    isUIWidget: 0
-  - uiElementRegex: m_group
-    componentName: 16
-    isUIWidget: 0
-  - uiElementRegex: m_curve
-    componentName: 17
-    isUIWidget: 0
-  - uiElementRegex: m_canvasGroup
-    componentName: 18
-    isUIWidget: 0
-  - uiElementRegex: m_toggle
-    componentName: 15
-    isUIWidget: 0
-  - uiElementRegex: m_tmpInput
-    componentName: 22
-    isUIWidget: 0
-  - uiElementRegex: m_tmpDropdown
-    componentName: 23
-    isUIWidget: 0
-  - uiElementRegex: m_tmp
-    componentName: 19
-    isUIWidget: 0
+    isTemplate: 1
+    widgetPattern: '{Name}Widget'
+    generateEvent: 0
+    asyncCallback: 0
+    callbackPattern: On{Name}Changed

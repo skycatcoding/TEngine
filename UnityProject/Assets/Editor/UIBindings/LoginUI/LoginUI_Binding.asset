@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6d569f063749861438039f73a75ab3be, type: 3}
+  m_Name: LoginUI_Binding
+  m_EditorClassIdentifier: 
+  sourceGuid: f0d2afbe0d9d4dc43b0348b66f851055
+  className: LoginUI
+  location: 
+  isWidget: 0
+  nodes: []

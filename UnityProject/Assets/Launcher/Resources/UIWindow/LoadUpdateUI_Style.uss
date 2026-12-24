@@ -1,0 +1,2 @@
+.loading { background-color: #10172a; }
+.loading ProgressBar { margin-top: 12px; }

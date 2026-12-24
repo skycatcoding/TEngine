@@ -1,0 +1,10 @@
+:root {
+    --color-primary: #226fdf;
+    --color-danger: #bf303b;
+    --color-text: #f6f8ff;
+    --font-size-small: 14px;
+    --font-size-normal: 19px;
+    --font-size-large: 30px;
+    --spacing-normal: 10px;
+    --radius-normal: 8px;
+}

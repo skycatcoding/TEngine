@@ -1,0 +1,9 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="MonsterInfoWidget_Style.uss" />
+    <ui:VisualElement picking-mode="Ignore">
+        <ui:VisualElement class="bar" picking-mode="Ignore">
+            <ui:VisualElement name="m_goHpFill" class="fill-Hp" picking-mode="Ignore" />
+            <ui:Label name="m_tmpHpValue" text="世界BOSS" class="font-number" picking-mode="Ignore" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

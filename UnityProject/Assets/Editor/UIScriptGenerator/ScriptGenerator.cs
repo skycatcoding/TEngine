@@ -1,342 +1,251 @@
+using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
+using System.Xml.Linq;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace TEngine.Editor.UI
 {
-    public partial class ScriptGenerator
+    public static partial class ScriptGenerator
     {
-        private const string Gap = "/";
-
-        [MenuItem("GameObject/ScriptGenerator/UIProperty", priority = 41)]
-        public static void MemberProperty()
+        internal const string ConfigRoot = "Assets/Editor/UIBindings";
+        internal static ScriptGeneratorSetting Settings => ScriptGeneratorSetting.Instance;
+        internal static string Slash(string path) => path.Replace('\\', '/');
+        internal static string Stem(string path) => Path.GetFileNameWithoutExtension(path);
+        internal static string Folder(string path) => Slash(Path.GetDirectoryName(path));
+        internal static string Source(UIBinding binding) => AssetDatabase.GUIDToAssetPath(binding.sourceGuid);
+        internal static IEnumerable<UIBinding> Bindings() => AssetDatabase.FindAssets("t:UIBinding")
+            .Select(id => AssetDatabase.LoadAssetAtPath<UIBinding>(AssetDatabase.GUIDToAssetPath(id))).Where(b => b);
+        internal static UIBinding Binding(string file, bool create)
         {
-            Generate(false);
+            var old = Bindings().FirstOrDefault(b => Source(b) == file);
+            if (old || !create) return old;
+            CheckRoot(file);
+            var path = ConfigRoot + "/" + Relative(file) + "_Binding.asset";
+            if (File.Exists(path)) throw new InvalidDataException($"配置路径已被占用，请检查无效绑定 {path}");
+            var config = ScriptableObject.CreateInstance<UIBinding>();
+            config.sourceGuid = AssetDatabase.AssetPathToGUID(file);
+            if (string.IsNullOrEmpty(config.sourceGuid)) throw new FileNotFoundException(file);
+            config.className = Stem(file);
+            config.isWidget = file.Contains("/Widget/");
+            Directory.CreateDirectory(Folder(path));
+            AssetDatabase.CreateAsset(config, path);
+            return config;
         }
 
-        [MenuItem("GameObject/ScriptGenerator/UIProperty", true, priority = 41)]
-        public static bool ValidateMemberProperty()
+        private static void CheckRoot(string path)
         {
-            return !ScriptGeneratorSetting.Instance.UseBindComponent;
+            var cfg = Settings;
+            foreach (var dir in new[] { cfg.resourceRoot, cfg.scriptRoot })
+                if (!dir.StartsWith("Assets/", StringComparison.Ordinal) || dir.Contains("..") || dir.Contains('\\') || dir.EndsWith("/"))
+                    throw new InvalidDataException($"无效的 Assets 相对目录 {dir}");
+            if (cfg.rules.Where(r => !string.IsNullOrEmpty(r.prefix)).GroupBy(r => r.prefix).Any(g => g.Count() > 1))
+                throw new InvalidDataException("生成器前缀重复，请检查规则");
+            if (!path.StartsWith(cfg.resourceRoot + "/", StringComparison.Ordinal) || path.Contains("..") || !path.EndsWith(".uxml"))
+                throw new InvalidDataException("请选择 UI 资源根目录下的 UXML: " + path);
+            if (!Regex.IsMatch(cfg.generatedSuffix, @"^\.[\w.]+\.cs$")) throw new InvalidDataException("生成后缀应为 .Generated.cs 等独立文件后缀");
+            foreach (var part in cfg.namespaceName.Split('.')) Identifier(part);
         }
 
-        [MenuItem("GameObject/ScriptGenerator/UIProperty - UniTask", priority = 43)]
-        public static void MemberPropertyUniTask()
+        private static string Relative(string file) => file.Substring(Settings.resourceRoot.Length + 1,
+            file.Length - Settings.resourceRoot.Length - 6);
+
+        private static string Identifier(string value)
         {
-            Generate(false, true);
+            if (string.IsNullOrEmpty(value) || !Regex.IsMatch(value, @"^[\p{L}_][\p{L}_\d]*$"))
+                throw new InvalidDataException("无效 C# 标识符: " + value);
+            return value;
         }
 
-        [MenuItem("GameObject/ScriptGenerator/UIProperty - UniTask", true, priority = 41)]
-        public static bool ValidateMemberPropertyUniTask()
+        internal static string Node(XElement e) => (string)e.Attribute("name") ?? "";
+        internal static bool IsElement(XElement e) => e.Name.LocalName != "Style" && e.Name.LocalName != "Template";
+        internal static string NodePath(XElement node) => string.Join("/", node.AncestorsAndSelf().Reverse()
+            .Select(e => string.IsNullOrEmpty(Node(e)) ? e.Name.LocalName : Node(e)));
+        private static string SourcePath(string file, string src)
         {
-            return !ScriptGeneratorSetting.Instance.UseBindComponent;
+            if (string.IsNullOrEmpty(src)) throw new InvalidDataException(file + ": 缺少 src");
+            var clean = Uri.UnescapeDataString(src.Split('?', '#')[0].Replace("project://database/", "").TrimStart('/'));
+            if (clean.StartsWith("Assets/") || clean.StartsWith("Packages/")) return clean;
+            return Slash(Path.GetRelativePath(".", Path.Combine(Folder(file), clean)));
         }
 
-        [MenuItem("GameObject/ScriptGenerator/UIPropertyAndListener", priority = 42)]
-        public static void MemberPropertyAndListener()
+        internal sealed class Member
         {
-            Generate(true);
+            internal XElement Element;
+            internal string Name, Type, Field, Handler, Arg, Widget, Path;
+            internal bool Template, Async;
         }
 
-        [MenuItem("GameObject/ScriptGenerator/UIPropertyAndListener", true, priority = 41)]
-        public static bool ValidateMemberPropertyAndListener()
+        private sealed class Unit
         {
-            return !ScriptGeneratorSetting.Instance.UseBindComponent;
+            internal string File, Class, Directory, Location;
+            internal bool Widget;
+            internal List<Member> Fields = new();
         }
 
-        [MenuItem("GameObject/ScriptGenerator/UIPropertyAndListener - UniTask", priority = 44)]
-        public static void MemberPropertyAndListenerUniTask()
+        private static readonly Dictionary<string, string> Events = new()
         {
-            Generate(true, true);
-        }
+            ["Button"] = "", ["TextField"] = "string", ["Toggle"] = "bool", ["Slider"] = "float",
+            ["SliderInt"] = "int", ["DropdownField"] = "string"
+        };
 
-        [MenuItem("GameObject/ScriptGenerator/UIPropertyAndListener - UniTask", true, priority = 41)]
-        public static bool ValidateMemberPropertyAndListenerUniTask()
+        private static Member Describe(XElement e, UIBinding cfg, IReadOnlyDictionary<string,string> templates)
         {
-            return !ScriptGeneratorSetting.Instance.UseBindComponent;
-        }
-
-        private static void Generate(bool includeListener, bool isUniTask = false)
-        {
-            var root = Selection.activeTransform;
-            if (root != null)
+            var name = Node(e);
+            if (name.Length == 0) return null;
+            var rule = Settings.Match(name);
+            var node = cfg.nodes.SingleOrDefault(x => x.node == name);
+            if (rule == null && node == null) return null;
+            Identifier(name);
+            var key = name.Substring(rule?.prefix.Length ?? 0).TrimStart('_');
+            var field = name.StartsWith("m_") ? name.Substring(2) : name;
+            var result = new Member { Element = e, Name = name, Field = Identifier((Settings.useMPrefix ? "m_" : "_") + field),
+                Type = e.Name.LocalName == "Instance" ? "TemplateContainer" : e.Name.LocalName, Path = NodePath(e) };
+            var mode = node?.mode ?? NodeBinding.Inherit;
+            bool widget = mode == NodeBinding.Widget || mode == NodeBinding.Template ||
+                (mode == NodeBinding.Inherit && (rule?.isUIWidget == true || !string.IsNullOrEmpty(node?.widgetType)));
+            if (widget)
             {
-                StringBuilder strVar = new StringBuilder();
-                StringBuilder strBind = new StringBuilder();
-                StringBuilder strOnCreate = new StringBuilder();
-                StringBuilder strCallback = new StringBuilder();
-                Ergodic(root, root, ref strVar, ref strBind, ref strOnCreate, ref strCallback, isUniTask);
-                StringBuilder strFile = new StringBuilder();
+                result.Template = mode == NodeBinding.Template || (mode == NodeBinding.Inherit && rule?.isTemplate == true);
+                string alias = (string)e.Attribute("template");
+                string inferred = alias != null && templates.TryGetValue(alias, out var src) ? Stem(src) :
+                    (rule?.widgetPattern ?? "{Name}Widget").Replace("{Name}", key);
+                result.Widget = Identifier(string.IsNullOrEmpty(node?.widgetType) ? inferred : node.widgetType);
+                result.Type = "VisualElement";
+                return result;
+            }
+            Identifier(result.Type);
+            if (mode != NodeBinding.Element && !string.IsNullOrEmpty(rule?.elementType) &&
+                rule.elementType != result.Type && rule.elementType != "VisualElement")
+                throw new InvalidDataException($"{result.Path}: 预期 {rule.elementType}，实际 {result.Type}");
+            var events = node?.events ?? EventBinding.Inherit;
+            if (events == EventBinding.Disabled || events == EventBinding.Inherit && rule?.generateEvent != true) return result;
+            if (!Events.TryGetValue(result.Type, out result.Arg)) throw new InvalidDataException(result.Path + ": 不支持该事件类型");
+            result.Async = events == EventBinding.Async || events == EventBinding.Inherit && rule?.asyncCallback == true;
+            var format = !string.IsNullOrEmpty(node?.callback) ? node.callback : rule?.callbackPattern ?? "On{Name}Changed";
+            result.Handler = Identifier(format.Replace("{Name}", key));
+            return result;
+        }
 
-                if (includeListener)
+        private sealed class Plan
+        {
+            internal readonly Dictionary<string, Unit> Units = new();
+            internal readonly Dictionary<string, string> Writes = new();
+            internal readonly HashSet<string> NewBindings = new();
+            internal readonly HashSet<string> Visiting = new();
+            internal readonly HashSet<string> Done = new();
+            internal bool Check;
+            internal void Put(string path, string text)
+            {
+                if (File.Exists(path) && File.ReadAllText(path).Replace("\r\n", "\n") == text.Replace("\r\n", "\n")) return;
+                if (Check) throw new InvalidDataException("缺失或过期，请重新生成 " + path);
+                if (Writes.TryGetValue(path, out var prior) && prior != text) throw new InvalidDataException("多个生成结果冲突: " + path);
+                Writes[path] = text;
+            }
+        }
+
+        private static void Scan(Plan plan, string file, XElement source = null)
+        {
+            CheckRoot(file);
+            if (plan.Done.Contains(file)) return;
+            if (!plan.Visiting.Add(file)) throw new InvalidDataException("循环模板引用 " + file);
+            var cfg = Binding(file, false);
+            if (!cfg)
+            {
+                if (plan.Check) throw new InvalidDataException("缺少绑定配置 " + file);
+                cfg = ScriptableObject.CreateInstance<UIBinding>();
+                cfg.className = Stem(file);
+                cfg.isWidget = file.Contains("/Widget/");
+                plan.NewBindings.Add(file);
+            }
+            if (cfg.nodes.Any(n => string.IsNullOrWhiteSpace(n.node)) || cfg.nodes.GroupBy(n => n.node).Any(g => g.Count() > 1))
+                throw new InvalidDataException(file + " 节点绑定缺少名称或存在重复");
+            if ((string.IsNullOrEmpty(cfg.location) ? cfg.className : cfg.location) != Stem(file))
+                throw new InvalidDataException($"{file}: 资源名不匹配 {cfg.className} / {cfg.location}");
+            foreach (var selection in cfg.nodes.Where(x => !string.IsNullOrEmpty(x.widgetType)))
+            {
+                Identifier(selection.widgetType);
+                if (!Directory.EnumerateFiles(Settings.scriptRoot, selection.widgetType + ".cs", SearchOption.AllDirectories).Any())
+                    throw new InvalidDataException($"{file} {selection.node}: 选定的 Widget 脚本不存在 {selection.widgetType}");
+            }
+            var dir = Folder(Settings.scriptRoot + "/" + Relative(file));
+            var tree = source ?? XElement.Load(file, LoadOptions.PreserveWhitespace | LoadOptions.SetLineInfo);
+            var templates = tree.Elements().Where(x => x.Name.LocalName == "Template")
+                .ToDictionary(Node, x => SourcePath(file, (string)x.Attribute("src")));
+            foreach (var src in templates.Values)
+            {
+                if (!File.Exists(src)) throw new FileNotFoundException(file + " 模板缺失 " + src);
+                Scan(plan, src);
+            }
+            foreach (var style in tree.Descendants().Where(x => x.Name.LocalName == "Style" && x.Attribute("src") != null))
+            {
+                var css = SourcePath(file, (string)style.Attribute("src"));
+                if (!File.Exists(css) && !plan.Writes.ContainsKey(css)) throw new FileNotFoundException(file + " USS 缺失 " + css);
+            }
+            foreach (var node in cfg.nodes)
+                if (!tree.Descendants().Any(x => IsElement(x) && Node(x) == node.node))
+                    throw new InvalidDataException(file + " 失效绑定 " + node.node);
+            bool changed = false;
+            Visit(tree, Identifier(cfg.className), dir, cfg.isWidget, cfg.location);
+            if (changed || source != null) plan.Put(file, tree + "\n");
+            plan.Visiting.Remove(file);
+            plan.Done.Add(file);
+            if (string.IsNullOrEmpty(cfg.sourceGuid)) UnityEngine.Object.DestroyImmediate(cfg);
+
+            void Visit(XElement scope, string type, string folder, bool widget, string location)
+            {
+                var unit = new Unit { File = file, Class = type, Directory = folder, Widget = widget, Location = location };
+                Walk(scope);
+                unit.Fields.Sort((a,b) => string.CompareOrdinal(a.Field,b.Field));
+                var duplicates = unit.Fields.GroupBy(x => x.Field).Where(g => g.Count() > 1)
+                    .Select(g => g.Key + " " + string.Join(" / ", g.Select(x => x.Path + " (line " +
+                        ((System.Xml.IXmlLineInfo)x.Element).LineNumber + ")"))).ToList();
+                if (duplicates.Count != 0)
+                    throw new InvalidDataException($"{file}: 绑定重名 " + string.Join(", ", duplicates));
+                if (unit.Fields.Where(x => x.Handler != null).GroupBy(x => x.Handler).Any(g => g.Count() > 1))
+                    throw new InvalidDataException($"{file}: 事件方法重名");
+                if (plan.Units.TryGetValue(type, out var other))
                 {
-#if TextMeshPro
-                    strFile.Append("using TMPro;\n");
-#endif
-                    if (isUniTask)
+                    if (!widget || !other.Widget || Signature(unit) != Signature(other))
+                        throw new InvalidDataException($"组件绑定不一致 {type}: {file} [{Signature(unit)}] / {other.File} [{Signature(other)}]");
+                }
+                else plan.Units.Add(type, unit);
+
+                void Walk(XElement parent)
+                {
+                    foreach (var element in parent.Elements().Where(IsElement).ToList())
                     {
-                        strFile.Append("using Cysharp.Threading.Tasks;\n");
-                    }
-
-                    strFile.Append("using UnityEngine;\n");
-                    strFile.Append("using UnityEngine.UI;\n");
-                    strFile.Append("using TEngine;\n\n");
-                    strFile.Append($"namespace {ScriptGeneratorSetting.GetUINameSpace()}\n");
-                    strFile.Append("{\n");
-
-                    var widgetPrefix = $"{(ScriptGeneratorSetting.GetCodeStyle() == UIFieldCodeStyle.MPrefix ? "m_" : "_")}{ScriptGeneratorSetting.GetWidgetName()}";
-                    if (root.name.StartsWith(widgetPrefix))
-                    {
-                        var className = root.name.StartsWith(widgetPrefix) ? root.name[widgetPrefix.Length..] : root.name;
-                        strFile.Append("\tclass " + className + " : UIWidget\n");
-                    }
-                    else
-                    {
-                        strFile.Append($"\t[Window(UILayer.UI,location:\"{root.name}\")]\n");
-                        strFile.Append("\tclass " + root.name + " : UIWindow\n");
-                    }
-
-                    strFile.Append("\t{\n");
-                }
-
-                // 脚本工具生成的代码
-                strFile.Append("\t\t#region 脚本工具生成的代码\n");
-                strFile.Append("\n");
-                strFile.Append(strVar);
-                strFile.Append("\n");
-                strFile.Append("\t\tprotected override void ScriptGenerator()\n");
-                strFile.Append("\t\t{\n");
-                strFile.Append(strBind);
-                strFile.Append(strOnCreate);
-                strFile.Append("\t\t}\n");
-                strFile.Append("\n");
-                strFile.Append("\t\t#endregion");
-
-                if (includeListener)
-                {
-                    strFile.Append("\n\n");
-                    // #region 事件
-                    strFile.Append("\t\t#region 事件\n");
-                    strFile.Append(strCallback);
-                    strFile.Append("\t\t#endregion\n\n");
-
-                    strFile.Append("\t}\n");
-                    strFile.Append("}\n");
-                }
-
-                TextEditor te = new TextEditor();
-                te.text = strFile.ToString();
-                te.SelectAll();
-                te.Copy();
-            }
-
-            Debug.Log($"脚本已生成到剪贴板，请自行Ctl+V粘贴");
-        }
-
-        public static void Ergodic(Transform root, Transform transform, ref StringBuilder strVar, ref StringBuilder strBind, ref StringBuilder strOnCreate,
-            ref StringBuilder strCallback, bool isUniTask)
-        {
-            for (int i = 0; i < transform.childCount; ++i)
-            {
-                Transform child = transform.GetChild(i);
-                WriteScript(root, child, ref strVar, ref strBind, ref strOnCreate, ref strCallback, isUniTask);
-                if (child.name.StartsWith(GetUIWidgetName()))
-                {
-                    continue;
-                }
-
-                Ergodic(root, child, ref strVar, ref strBind, ref strOnCreate, ref strCallback, isUniTask);
-            }
-        }
-
-        private static string GetRelativePath(Transform child, Transform root)
-        {
-            StringBuilder path = new StringBuilder();
-            path.Append(child.name);
-            while (child.parent != null && child.parent != root)
-            {
-                child = child.parent;
-                path.Insert(0, Gap);
-                path.Insert(0, child.name);
-            }
-
-            return path.ToString();
-        }
-
-        public static string GetBtnFuncName(string varName)
-        {
-            var codeStyle = ScriptGeneratorSetting.Instance.CodeStyle;
-            if (codeStyle == UIFieldCodeStyle.MPrefix)
-            {
-                return "OnClick" + varName.Replace("m_btn", string.Empty) + "Btn";
-            }
-            else
-            {
-                return "OnClick" + varName.Replace("_btn", string.Empty) + "Btn";
-            }
-        }
-
-        public static string GetToggleFuncName(string varName)
-        {
-            var codeStyle = ScriptGeneratorSetting.Instance.CodeStyle;
-            if (codeStyle == UIFieldCodeStyle.MPrefix)
-            {
-                return "OnToggle" + varName.Replace("m_toggle", string.Empty) + "Change";
-            }
-            else
-            {
-                return "OnToggle" + varName.Replace("_toggle", string.Empty) + "Change";
-            }
-        }
-
-        public static string GetTMPDropdownFuncName(string varName)
-        {
-            var codeStyle = ScriptGeneratorSetting.Instance.CodeStyle;
-            if (codeStyle == UIFieldCodeStyle.MPrefix)
-            {
-                return "OnTMPDropdown" + varName.Replace("m_tmpDropdown", string.Empty) + "Change";
-            }
-            else
-            {
-                return "OnTMPDropdown" + varName.Replace("_tmpDropdown", string.Empty) + "Change";
-            }
-        }
-
-        public static string GetSliderFuncName(string varName)
-        {
-            var codeStyle = ScriptGeneratorSetting.Instance.CodeStyle;
-            if (codeStyle == UIFieldCodeStyle.MPrefix)
-            {
-                return "OnSlider" + varName.Replace("m_slider", string.Empty) + "Change";
-            }
-            else
-            {
-                return "OnSlider" + varName.Replace("_slider", string.Empty) + "Change";
-            }
-        }
-
-        private static void WriteScript(Transform root, Transform child, ref StringBuilder strVar, ref StringBuilder strBind, ref StringBuilder strOnCreate,
-            ref StringBuilder strCallback, bool isUniTask)
-        {
-            string varName = child.name;
-
-            string componentName = string.Empty;
-
-            var rule = ScriptGeneratorSetting.GetScriptGenerateRule().Find(t => varName.StartsWith(t.uiElementRegex));
-
-            if (rule != null)
-            {
-                componentName = rule.componentName.ToString();
-            }
-
-            bool isUIWidget = rule is { isUIWidget: true };
-
-            if (componentName == string.Empty)
-            {
-                return;
-            }
-
-            var codeStyle = ScriptGeneratorSetting.Instance.CodeStyle;
-            if (codeStyle == UIFieldCodeStyle.UnderscorePrefix)
-            {
-                if (varName.StartsWith("_"))
-                {
-                }
-                else if (varName.StartsWith("m_"))
-                {
-                    varName = varName[1..];
-                }
-                else
-                {
-                    varName = $"_{varName}";
-                }
-            }
-            else if (codeStyle == UIFieldCodeStyle.MPrefix)
-            {
-                if (varName.StartsWith("m_"))
-                {
-                }
-                else if (varName.StartsWith("_"))
-                {
-                    varName = $"m{varName}";
-                }
-                else
-                {
-                    varName = $"m_{varName}";
-                }
-            }
-
-            string varPath = GetRelativePath(child, root);
-            if (!string.IsNullOrEmpty(varName))
-            {
-                strVar.Append("\t\tprivate " + componentName + " " + varName + (ScriptGeneratorSetting.Instance.NullableEnable ? " = null!;" : ";") + "\n");
-                switch (componentName)
-                {
-                    case "Transform":
-                        strBind.Append($"\t\t\t{varName} = FindChild(\"{varPath}\");\n");
-                        break;
-                    case "GameObject":
-                        strBind.Append($"\t\t\t{varName} = FindChild(\"{varPath}\").gameObject;\n");
-                        break;
-                    case "AnimationCurve":
-                        strBind.Append($"\t\t\t{varName} = FindChildComponent<AnimCurveObject>(\"{varPath}\").m_animCurve;\n");
-                        break;
-                    default:
-                        if (isUIWidget)
+                        if (element.Name.LocalName == "Instance" && !templates.ContainsKey((string)element.Attribute("template") ?? ""))
+                            throw new InvalidDataException(file + " 未声明的模板 " + NodePath(element));
+                        var member = Describe(element, cfg, templates);
+                        if (member == null) { Walk(element); continue; }
+                        if (scope != tree) member.Path = member.Path.Substring(NodePath(scope).Length + 1);
+                        unit.Fields.Add(member);
+                        if (member.Widget == null) { Walk(element); continue; }
+                        if (element.Name.LocalName == "Instance")
                         {
-                            strBind.Append($"\t\t\t{varName} = CreateWidget<{componentName}>(\"{varPath}\");\n");
+                            var target = templates[(string)element.Attribute("template")];
+                            var original = plan.Units.Values.FirstOrDefault(x => x.File == target && x.Widget && x.Directory == Folder(Settings.scriptRoot + "/" + Relative(target)));
+                            if (original == null) throw new InvalidDataException(target + " 需要 Widget 绑定");
+                            if (original.Class != member.Widget)
+                            {
+                                if (!plan.Units.TryGetValue(member.Widget, out var selected) || Signature(selected) != Signature(original))
+                                    throw new InvalidDataException($"{file} {member.Name}: {member.Widget} 结构与 {original.Class} 不匹配");
+                            }
                         }
-                        else
+                        else if (member.Template)
                         {
-                            strBind.Append($"\t\t\t{varName} = FindChildComponent<{componentName}>(\"{varPath}\");\n");
+                            Extract(plan, file, tree, element, member);
+                            changed = true;
                         }
-                        break;
-                }
-
-                if (componentName == "Button")
-                {
-                    string varFuncName = GetBtnFuncName(varName);
-                    if (isUniTask)
-                    {
-                        strOnCreate.Append($"\t\t\t{varName}.onClick.RemoveAllListeners();\n");
-                        strOnCreate.Append($"\t\t\t{varName}.onClick.AddListener(UniTask.UnityAction({varFuncName}));\n");
-                        strCallback.Append($"\t\tprivate async UniTaskVoid {varFuncName}()\n");
-                        strCallback.Append("\t\t{\n await UniTask.Yield();\n\t\t}\n");
-                    }
-                    else
-                    {
-                        strOnCreate.Append($"\t\t\t{varName}.onClick.RemoveAllListeners();\n");
-                        strOnCreate.Append($"\t\t\t{varName}.onClick.AddListener({varFuncName});\n");
-                        strCallback.Append($"\t\tprivate void {varFuncName}()\n");
-                        strCallback.Append("\t\t{\n\t\t}\n");
+                        else Visit(element, member.Widget, widget ? folder : folder + "/Widget", true, null);
                     }
                 }
-                else if (componentName == "Toggle")
-                {
-                    string varFuncName = GetToggleFuncName(varName);
-                    strOnCreate.Append($"\t\t\t{varName}.onValueChanged.RemoveAllListeners();\n");
-                    strOnCreate.Append($"\t\t\t{varName}.onValueChanged.AddListener({varFuncName});\n");
-                    strCallback.Append($"\t\tprivate void {varFuncName}(bool isOn)\n");
-                    strCallback.Append("\t\t{\n\t\t}\n");
-                }
-                else if (componentName == "Slider")
-                {
-                    string varFuncName = GetSliderFuncName(varName);
-                    strOnCreate.Append($"\t\t\t{varName}.onValueChanged.RemoveAllListeners();\n");
-                    strOnCreate.Append($"\t\t\t{varName}.onValueChanged.AddListener({varFuncName});\n");
-                    strCallback.Append($"\t\tprivate void {varFuncName}(float value)\n");
-                    strCallback.Append("\t\t{\n\t\t}\n");
-                }
-            }
-        }
-
-        public class GeneratorHelper
-        {
-            [MenuItem("GameObject/ScriptGenerator/About", priority = 49)]
-            public static void About()
-            {
-                TEngineUISettingsProvider.OpenSettings();
             }
         }
     }

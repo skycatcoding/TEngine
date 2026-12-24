@@ -13,9 +13,7 @@ namespace TEngine.Localization
 		#if TK2D
 			TK2dFont, TK2dCollection,
 		#endif
-		#if TextMeshPro
-			TextMeshPFont,
-		#endif
+		ReservedFontSlot, // preserve serialized enum values
 		#if SVG
 			SVGAsset,
 		#endif
@@ -29,18 +27,17 @@ namespace TEngine.Localization
 		AutoTranslated = 2
 	}
 
-
     [Serializable]
 	public class TermData
 	{
 		public string 			Term 			= string.Empty;
 		public eTermType		TermType 		= eTermType.Text;
-		
+
 		#if !UNITY_EDITOR
 		[NonSerialized]
 		#endif
 		public string 			Description;
-		
+
         public string[]         Languages = Array.Empty<string>();
         public byte[]			Flags 	  = Array.Empty<byte>();  // flags for each translation
 
@@ -70,7 +67,6 @@ namespace TEngine.Localization
             for (int i = 0; i < Languages.Length; ++i)
                 RemoveSpecialization(i, specialization);
         }
-
 
         public void RemoveSpecialization( int idx, string specialization )
         {
@@ -110,7 +106,7 @@ namespace TEngine.Localization
                 Languages_Touch = null;
             }
         }
-        
+
 		public bool IsTerm( string name, bool allowCategoryMistmatch)
 		{
 			if (!allowCategoryMistmatch)

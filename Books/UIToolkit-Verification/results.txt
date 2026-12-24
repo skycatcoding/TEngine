@@ -1,0 +1,141 @@
+Unity 2022.3.62f2c1 / Windows x64 / 2026-12-24
+
+Auto.log
+PASS G02 manual import
+PASS G02 automatic import
+PASS G02 no write for style
+
+Assets.log
+PASS R05 scene and 3 prefabs
+PASS R01 instantiate Assets\AssetRaw\UI\BattleMainUI\BattleMainUI.uxml
+PASS R01 instantiate Assets\AssetRaw\UI\LoginUI\LoginUI.uxml
+PASS R01 instantiate Assets\AssetRaw\UI\TestUI\TestUI.uxml
+PASS R01 instantiate Assets\Launcher\Resources\UIWindow\LoadTipsUI.uxml
+PASS R01 instantiate Assets\Launcher\Resources\UIWindow\LoadUpdateUI.uxml
+PASS R01 instantiate Assets\AssetRaw\UI\BattleMainUI\Widget\MonsterInfoWidget.uxml
+PASS R01 instantiate Assets\AssetRaw\UI\BattleMainUI\Widget\RoleInfoWidget.uxml
+PASS R01 instantiate Assets\GameScripts\HotFix\GameLogic\Module\UIModule\Resources\LogUI.uxml
+PASS R01 panel dependencies
+PASS R01 Builder document + theme
+PASS R01 Builder round trip
+
+Generator.log
+PASS G02 default manual
+PASS G01 new window
+PASS G01 G03 custom rules
+PASS G06 extraction
+PASS G04 G06 idempotence
+PASS G02 G07 styles
+PASS G04 append
+PASS G04 stale callback retained
+PASS expected btn_A
+PASS expected X/m_txtName
+PASS expected SharedTestWidget
+PASS G05 G07 shared roots reordered
+PASS expected DeletedWidget
+PASS G08 read-only detection
+PASS G08 orphan node cleanup
+PASS G08 GUID move
+PASS expected TestOnlyMoved
+PASS G08 orphan asset cleanup
+PASS G09 过期 / 缺失或过期，请重新生成 Assets/GameScripts/HotFix/GameLogic/UI/TestUI/TestUI.Generated.cs
+PASS G09 重名 / Assets/AssetRaw/UI/TestUI/TestUI.uxml: Assets/AssetRaw/UI/TestUI/TestUI.uxml: 绑定重名 _goTest UXML/m_goTest (line 3) / UXML/m_goTest (line 4)
+PASS G09 模板缺失 / Assets/AssetRaw/UI/TestUI/TestUI.uxml: Assets/AssetRaw/UI/TestUI/TestUI.uxml 模板缺失 Assets/AssetRaw/UI/TestUI/Missing.uxml
+PASS G09 找不到业务脚本 / 找不到业务脚本 TestUI / Assets/AssetRaw/UI/TestUI/TestUI.uxml
+PASS G09 过期 / 缺失或过期，请重新生成 Assets/GameScripts/HotFix/GameLogic/UI/TestUI/TestUI.Generated.cs
+PASS G09 address collision The address is existed : TestUI in collector : Assets/AssetRaw/UI 
+PASS GENERATOR ALL
+
+Play.log
+PASS W01 shared root
+PASS R04 battle bindings
+PASS W03 visible static
+PASS R06 local sprite
+PASS R04 login
+PASS R04 test
+PASS R01 theme and CJK
+PASS R03 Automatic 720
+PASS R03 Automatic 1920
+PASS R03 Landscape 720
+PASS R03 Landscape 1920
+PASS R03 Portrait 720
+PASS R03 Portrait 1920
+PASS R03 scale & Y
+PASS R03 no double padding
+PASS R03 restore
+PASS W01 custom layer
+PASS R04 debugger blocker
+PASS W01 reconnect
+PASS R04 launcher progress
+PASS R04 launcher text
+PASS R04 launcher dispatch
+PASS R04 log previous
+PASS R04 log close
+PASS G05 scoped query
+PASS W03 child before parent
+PASS W02 params and R03 layout
+PASS R02 language 0
+PASS R02 language 1
+PASS R02 language 2
+PASS R02 language 3
+PASS W03 placeholders and parents
+PASS W04 no data
+PASS W04 independent data
+PASS W06 covered
+PASS W01 reorder
+PASS W07 immediate
+PASS W05 shrink
+PASS W05 grow
+PASS W05 per frame
+PASS W05 async completed
+PASS W05 superseded batch
+PASS W07 manual release
+PASS W05 native ListView
+PASS W07 retained
+PASS W07 retained
+PASS W07 retained
+PASS W08 one dispatch
+PASS W10 reverse order
+PASS W10 background
+PASS W10 late sprite
+PASS W09 missing resource and node
+PASS W09 reopen
+PASS W02 loading
+PASS W09 late window
+PASS W05 W08 close while loading
+PASS W08 detached events
+PASS G05 scoped query
+PASS W03 child before parent
+PASS W07 timed expiry
+PASS PLAY ALL
+
+Bundles.log
+PASS R06 bundles
+
+HybridCLR / Windows x64
+PASS HybridCLR installed
+Build Finished, Result: Success.
+PASS HybridCLR prebuild
+Build Finished, Result: Success.
+PASS Windows player
+mscorlib.dll. mode:SuperSet ret:OK
+System.dll. mode:SuperSet ret:OK
+System.Core.dll. mode:SuperSet ret:OK
+TEngine.Runtime.dll. mode:SuperSet ret:OK
+UniTask.dll. mode:SuperSet ret:OK
+YooAsset.dll. mode:SuperSet ret:OK
+UnityEngine.CoreModule.dll. mode:SuperSet ret:OK
+PLAYER TEST start HybridCLR
+PLAYER PASS battle (x:0.00, y:0.00, width:750.00, height:1334.00)
+PLAYER PASS generic widget
+PLAYER PASS login cycles
+PLAYER PASS all
+PLAYER TEST hotfix v2
+PLAYER PASS battle (x:0.00, y:0.00, width:750.00, height:1334.00)
+PLAYER PASS generic widget
+PLAYER PASS login cycles
+PLAYER PASS v2 DLL + UXML
+SHA-256 unchanged TEngine.exe ecda402539f40b5f5d01394847075be3e31c3f7505ce99c3d42bf3d68e3e7704
+SHA-256 unchanged GameAssembly.dll 1f3788971224dfe474b60b3fcf2143443e53baeb53304f81048e2764c3083619
+SHA-256 GameLogic.dll v1 2e5a30d6984499a770d7117992d25141763ab321142bbfc1b830966b586e9061
+SHA-256 GameLogic.dll v2 9e916665e22276099ba5f19af473fa24aa8601dd740fbdfe42e754d3965bdb8e

@@ -1,0 +1,9 @@
+.battle { flex-grow: 1; }
+.motto { position: absolute; top: 43%; width: 100%; align-items: center; }
+.motto .font-title { font-size: 40px; }
+.hud { flex-direction: row; justify-content: space-between; margin: 12px; }
+.player { width: 37%; max-width: 340px; }
+.boss { width: 43%; max-width: 370px; }
+.stick { margin-top: auto; margin-left: 30px; margin-bottom: 22px; width: 130px; height: 130px;
+    justify-content: center; align-items: center; background-image: url("../../UIRaw/Atlas/Battle/Play_Joystick_bg.png"); }
+.handle { width: 52px; height: 52px; background-image: url("../../UIRaw/Atlas/Battle/Play_Joystick_handle.png"); }

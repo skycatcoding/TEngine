@@ -2,7 +2,6 @@
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
-using UnityEngine.UI;
 using YooAsset;
 
 namespace TEngine
@@ -15,24 +14,6 @@ namespace TEngine
         private readonly Dictionary<string, SubAssetsHandle> _subAssetsHandles = new Dictionary<string, SubAssetsHandle>();
         private readonly Dictionary<string, int> _subSpriteReferences = new Dictionary<string, int>();
 
-        public async UniTask SetSubSprite(Image image, string location, string spriteName, bool setNativeSize = false, CancellationToken cancellationToken = default)
-        {
-            var subSprite = await GetSubSpriteImp(location, spriteName, cancellationToken);
-
-            if (image == null)
-            {
-                Log.Warning($"SetSubAssets Image is null");
-                return;
-            }
-
-            image.sprite = subSprite;
-            if (setNativeSize)
-            {
-                image.SetNativeSize();
-            }
-            AddReference(image.gameObject, location);
-        }
-        
         public async UniTask SetSubSprite(SpriteRenderer spriteRenderer, string location, string spriteName, CancellationToken cancellationToken = default)
         {
             var subSprite = await GetSubSpriteImp(location, spriteName, cancellationToken);
@@ -82,7 +63,7 @@ namespace TEngine
             _subSpriteReferences[location] = _subSpriteReferences.TryGetValue(location, out var count) ? count + 1 : 1;
             subSpriteReference.Reference(location);
         }
-        
+
         internal void DeleteReference(string location)
         {
             if (string.IsNullOrEmpty(location))
@@ -99,12 +80,12 @@ namespace TEngine
             }
         }
     }
-    
+
     [DisallowMultipleComponent]
     public class SubSpriteReference : MonoBehaviour
     {
         private string _location;
-        
+
         public void Reference(string location)
         {
             if (_location != null && _location != location)
@@ -113,7 +94,7 @@ namespace TEngine
             }
             _location = location;
         }
-        
+
         private void OnDestroy()
         {
             if (_location != null)

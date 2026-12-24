@@ -1,0 +1,5 @@
+.te-screen { flex-grow: 1; align-items: center; justify-content: center; }
+.te-card { width: 420px; max-width: 90%; padding: 24px; background-color: #192137; border-radius: 12px; }
+.te-row { flex-direction: row; justify-content: center; }
+.te-card Label { white-space: normal; }
+.te-card TextField { margin-bottom: var(--spacing-normal); font-size: 18px; }

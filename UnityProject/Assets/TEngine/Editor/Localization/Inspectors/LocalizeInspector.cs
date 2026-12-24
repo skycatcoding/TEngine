@@ -1,4 +1,3 @@
-//#define UGUI
 //#define NGUI
 //#define DFGUI
 
@@ -24,12 +23,10 @@ namespace TEngine.Localization
                             mProp_IgnoreRTL, mProp_MaxCharactersInRTL, mProp_CorrectAlignmentForRTL, mProp_IgnoreNumbersInRTL, mProp_TermSuffix, mProp_TermPrefix, mProp_SeparateWords,
                             mProp_CallbackEvent;
 
-
 		bool mAllowEditKeyName;
 		string mNewKeyName = "";
 
 		string[] mTermsArray;
-
 
 		public static string HelpURL_forum 			= "http://goo.gl/Uiyu8C";//http://www.inter-illusion.com/forum/i2-localization";
 		public static string HelpURL_Documentation 	= "http://www.inter-illusion.com/assets/I2LocalizationManual/I2LocalizationManual.html";
@@ -39,9 +36,9 @@ namespace TEngine.Localization
 
         public static LocalizeInspector mLocalizeInspector;
 		#endregion
-		
+
 		#region Inspector
-		
+
 		void OnEnable()
 		{
 			mLocalize = (Localize)target;
@@ -62,7 +59,6 @@ namespace TEngine.Localization
             mProp_CallbackEvent             = serializedObject.FindProperty("LocalizeEvent");
             mProp_AllowLocalizedParameters  = serializedObject.FindProperty("AllowLocalizedParameters");
             mProp_AllowParameters           = serializedObject.FindProperty("AllowParameters");
-
 
             if (LocalizationManager.Sources.Count==0)
 				LocalizationManager.UpdateSources();
@@ -94,36 +90,10 @@ namespace TEngine.Localization
             mLocalizeInspector = null;
             if (LocalizationEditor.mCurrentInspector == this) LocalizationEditor.mCurrentInspector = null;
 
-
             if (mLocalize == null)
 				return;
 
-            //#if TextMeshPro
-            //string previous = null;
-
-            //if (!Application.isPlaying && !string.IsNullOrEmpty(mLocalize.TMP_previewLanguage))
-            //{
-            //	previous = LocalizationManager.CurrentLanguage;
-            //	LocalizationManager.PreviewLanguage( mLocalize.TMP_previewLanguage );
-            //}
-            //#endif
-
-            //mLocalize.OnLocalize();
-
-            // Revert the preview language
-            // except when in TMPro and not changing to another GameObject (TMPro has a bug where any change causes the inspector to Disable and Enable)
-            if (!mLocalize.mLocalizeTargetName.Contains("LocalizeTarget_TextMeshPro") || Selection.activeGameObject==null || !Selection.gameObjects.Contains(mLocalize.gameObject))
-            {
-                LocalizationManager.LocalizeAll();
-            }
-
-            //#if TextMeshPro
-            //if (!string.IsNullOrEmpty(previous))
-            //{
-            //	LocalizationManager.PreviewLanguage(previous);
-            //	mLocalize.TMP_previewLanguage = null;
-            //}
-            //#endif
+            LocalizationManager.LocalizeAll();
 
             RemoveUnusedReferences(mLocalize);
         }
@@ -247,9 +217,7 @@ namespace TEngine.Localization
             return false;
         }
 
-
         #endregion
-
 
         #region Terms
 
@@ -347,7 +315,6 @@ namespace TEngine.Localization
 
 					GUILayout.EndVertical();
 				}
-				
 
 				////GUILayout.EndHorizontal();
 			}
@@ -407,7 +374,7 @@ namespace TEngine.Localization
 				string ss;
 				mLocalize.GetFinalTerms( out ss, out Key );
 			}
-			
+
 			if (OnOpen) mNewKeyName = Key;
 			if ( OnGUI_SelectKey( ref Key, string.IsNullOrEmpty(mLocalize.mTermSecondary)))
 				mProp_mTermSecondary.stringValue = Key;
@@ -458,7 +425,6 @@ namespace TEngine.Localization
                 else
                     mNewKeyName = Term = mTermsArray[newIndex];
 
-
 				if (GUI_SelectedTerm==0)
 					mLocalize.SetTerm (mNewKeyName);
 				else
@@ -477,9 +443,9 @@ namespace TEngine.Localization
 				if (termData.TermType != NewType)
 					termData.TermType = NewType;
 			}
-			
+
 			GUILayout.EndHorizontal();
-			
+
 			if (mAllowEditKeyName)
 			{
 				GUILayout.BeginHorizontal(GUILayout.Height (1));
@@ -551,7 +517,7 @@ namespace TEngine.Localization
 
 				bChanged |= OnGUI_SelectKey_PreviewTerms ( ref Term);
 			}
-			
+
 			GUILayout.Space (5);
 			return bChanged;
 		}
@@ -559,7 +525,7 @@ namespace TEngine.Localization
 		void UpdateTermsList( string currentTerm )
 		{
 			List<string> Terms = mLocalize.Source==null ? LocalizationManager.GetTermsList() : mLocalize.Source.SourceData.GetTermsList();
-			
+
 			// If there is a filter, remove all terms not matching that filter
 			if (mAllowEditKeyName && !string.IsNullOrEmpty(mNewKeyName)) 
 			{
@@ -567,7 +533,7 @@ namespace TEngine.Localization
 				for (int i=Terms.Count-1; i>=0; --i)
 					if (!Terms[i].ToUpper().Contains(Filter) && Terms[i]!=currentTerm)
 						Terms.RemoveAt(i);
-				
+
 			}
 
 			if (!string.IsNullOrEmpty(currentTerm) && currentTerm!="-" && !Terms.Contains(currentTerm))
@@ -764,9 +730,8 @@ namespace TEngine.Localization
 
 		#endregion
 
-		
 		#region Event CallBack
-		
+
 		//public void DrawEventCallBack( EventCallback CallBack, Localize loc )
 		//{
 			//if (CallBack==null)
@@ -778,7 +743,7 @@ namespace TEngine.Localization
 			//GUILayout.Label("Target:", GUILayout.ExpandWidth(false));
 			//CallBack.Target = EditorGUILayout.ObjectField( CallBack.Target, typeof(MonoBehaviour), true) as MonoBehaviour;
 			//GUILayout.EndHorizontal();
-			
+
 			//if (CallBack.Target!=null)
 			//{
 			//	GameObject GO = CallBack.Target.gameObject;
@@ -789,17 +754,17 @@ namespace TEngine.Localization
 			//		Infos.AddRange( behavior.GetType().GetMethods() );
 
 			//	List<string> Methods = new List<string>();
-				
+
 			//	for (int i = 0, imax=Infos.Count; i<imax; ++i)
 			//	{
 			//		MethodInfo mi = Infos[i];
-					
+
 			//		if (IsValidMethod(mi))
 			//			Methods.Add (mi.Name);
 			//	}
-				
+
 			//	int Index = Methods.IndexOf(CallBack.MethodName);
-				
+
 			//	int NewIndex = EditorGUILayout.Popup(Index, Methods.ToArray(), GUILayout.ExpandWidth(true));
 			//	if (NewIndex!=Index)
 			//		CallBack.MethodName = Methods[ NewIndex ];
@@ -811,26 +776,25 @@ namespace TEngine.Localization
 			//	//UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty() EditorApplication.MakeSceneDirty();
 			//}
 		//}
-		
+
 		static bool IsValidMethod( MethodInfo mi )
 		{
 			if (mi.DeclaringType == typeof(MonoBehaviour) || mi.ReturnType != typeof(void))
 				return false;
-			
+
 			ParameterInfo[] Params = mi.GetParameters ();
 			if (Params.Length == 0)	return true;
 			if (Params.Length > 1)  return false;
-			
+
 			if (Params [0].ParameterType.IsSubclassOf (typeof(Object)))	return true;
 			if (Params [0].ParameterType == typeof(Object))	return true;
 			return false;
 		}
-		
-		
+
 		#endregion
 
 		#region Styles
-		
+
 		public static GUIStyle GUIStyle_Header {
 			get{
 				if (mGUIStyle_Header==null)
@@ -845,7 +809,7 @@ namespace TEngine.Localization
 			}
 		}
 		static GUIStyle mGUIStyle_Header;
-		
+
 		public static GUIStyle GUIStyle_SubHeader {
 			get{
 				if (mGUIStyle_SubHeader==null)
@@ -860,7 +824,7 @@ namespace TEngine.Localization
 			}
 		}
 		static GUIStyle mGUIStyle_SubHeader;
-		
+
 		public static GUIStyle GUIStyle_Background {
 			get{
 				if (mGUIStyle_Background==null)

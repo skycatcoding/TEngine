@@ -1,0 +1,17 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Template name="RoleInfo" src="Widget/RoleInfoWidget.uxml" />
+    <ui:Template name="MonsterInfo" src="Widget/MonsterInfoWidget.uxml" />
+    <Style src="BattleMainUI_Style.uss" />
+    <ui:VisualElement name="m_rectContainer" class="battle safe-area" picking-mode="Ignore">
+        <ui:VisualElement class="motto" picking-mode="Ignore">
+            <ui:Label text="快开始做你游戏吧!" class="font-title" picking-mode="Ignore" />
+        </ui:VisualElement>
+        <ui:VisualElement name="m_goTopInfo" class="hud" picking-mode="Ignore">
+            <ui:Instance template="RoleInfo" name="m_itemRoleInfo" class="player" picking-mode="Ignore" />
+            <ui:Instance template="MonsterInfo" name="m_itemMonsterInfo" class="boss" picking-mode="Ignore" />
+        </ui:VisualElement>
+        <ui:VisualElement name="m_goTouch" class="stick" picking-mode="Ignore">
+            <ui:VisualElement class="handle" picking-mode="Ignore" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

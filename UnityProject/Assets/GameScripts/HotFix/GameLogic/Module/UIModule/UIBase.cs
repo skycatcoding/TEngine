@@ -1,285 +1,212 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Threading;
 using Cysharp.Threading.Tasks;
 using TEngine;
 using UnityEngine;
+using UnityEngine.UIElements;
+using Languages = TEngine.Localization.LocalizationManager;
 #if ENABLE_OBFUZ
 using Obfuz;
 #endif
 
 namespace GameLogic
 {
-    /// <summary>
-    /// UI基类。
-    /// </summary>
 #if ENABLE_OBFUZ
     [ObfuzIgnore(ObfuzScope.TypeName, ApplyToChildTypes = true)]
 #endif
-    public class UIBase
+    public partial class UIBase
     {
-        /// <summary>
-        /// 依赖注入回调。外部可设置为接收一个 UIBase 实例的委托，
-        /// 在 UI 初始化或创建时由框架调用以注入所需的服务/依赖。
-        /// </summary>
-        public static Action<UIBase>? Injector;
-
-        /// <summary>
-        /// UI类型。
-        /// </summary>
-        public enum UIType
-        {
-            /// <summary>
-            /// 类型无。
-            /// </summary>
-            None,
-
-            /// <summary>
-            /// 类型Windows。
-            /// </summary>
-            Window,
-
-            /// <summary>
-            /// 类型Widget。
-            /// </summary>
-            Widget,
-        }
-
-        /// <summary>
-        /// 所属UI父节点。
-        /// </summary>
-        protected UIBase _parent = null;
-
-        /// <summary>
-        /// UI父节点。
-        /// </summary>
-        public UIBase Parent => _parent;
-
-        /// <summary>
-        /// 自定义数据集。
-        /// </summary>
-        protected System.Object[] _userDatas;
-
-        /// <summary>
-        /// 自定义数据。
-        /// </summary>
-        public System.Object UserData
-        {
-            get
-            {
-                if (_userDatas != null && _userDatas.Length >= 1)
-                {
-                    return _userDatas[0];
-                }
-                else
-                {
-                    return null;
-                }
-            }
-        }
-
-        /// <summary>
-        /// 自定义数据集。
-        /// </summary>
-        public System.Object[] UserDatas => _userDatas;
-
-        /// <summary>
-        /// 窗口的实例资源对象。
-        /// </summary>
-        // ReSharper disable once InconsistentNaming
-        public virtual GameObject gameObject { protected set; get; }
-
-        /// <summary>
-        /// 窗口位置组件。
-        /// </summary>
-        // ReSharper disable once InconsistentNaming
-        public virtual Transform transform { protected set; get; }
-
-        /// <summary>
-        /// 窗口矩阵位置组件。
-        /// </summary>
-        // ReSharper disable once InconsistentNaming
-        public virtual RectTransform rectTransform { protected set; get; }
-
-        /// <summary>
-        /// UI类型。
-        /// </summary>
+        public enum UIType { None, Window, Widget }
+        public static Action<UIBase> Injector;
         public virtual UIType Type => UIType.None;
-
-        /// <summary>
-        /// 资源是否准备完毕。
-        /// </summary>
-        public bool IsPrepare { protected set; get; }
-
-        /// <summary>
-        /// UI子组件列表。
-        /// </summary>
-        internal readonly List<UIWidget> ListChild = new List<UIWidget>();
-
-        /// <summary>
-        /// 存在Update更新的UI子组件列表。
-        /// </summary>
-        protected List<UIWidget> _listUpdateChild = null;
-
-        /// <summary>
-        /// 是否持有Update行为。
-        /// </summary>
-        protected bool _updateListValid = false;
-
-        /// <summary>
-        /// 是否标记脏排序
-        /// </summary>
-        protected bool _isSortingOrderDirty = false;
-
-        /// <summary>
-        /// 依赖注入。
-        /// </summary>
-        protected void Inject()
+        public VisualElement Root { get; private set; }
+        public UIBase Parent { get; private set; }
+        public bool IsPrepare { get; private set; }
+        public bool IsDestroyed { get; private set; }
+        public bool IsVisibleInHierarchy => _effective;
+        public string AssetName { get; internal set; }
+        public bool Visible
         {
-            Injector?.Invoke(this);
-        }
-
-        /// <summary>
-        /// 代码自动生成绑定。
-        /// </summary>
-        protected virtual void ScriptGenerator()
-        {
-        }
-
-        /// <summary>
-        /// 绑定UI成员元素。
-        /// </summary>
-        protected virtual void BindMemberProperty()
-        {
-        }
-
-        /// <summary>
-        /// 注册事件。
-        /// </summary>
-        protected virtual void RegisterEvent()
-        {
-        }
-
-        /// <summary>
-        /// 窗口创建。
-        /// </summary>
-        protected virtual void OnCreate()
-        {
-        }
-
-        /// <summary>
-        /// 窗口刷新。
-        /// </summary>
-        protected virtual void OnRefresh()
-        {
-        }
-
-        /// <summary>
-        /// 是否需要Update。
-        /// </summary>
-        protected bool _hasOverrideUpdate = true;
-
-        /// <summary>
-        /// 窗口更新。
-        /// </summary>
-        protected virtual void OnUpdate()
-        {
-            _hasOverrideUpdate = false;
-        }
-
-        internal void CallDestroy()
-        {
-            OnDestroy();
-        }
-
-        /// <summary>
-        /// 窗口销毁。
-        /// </summary>
-        protected virtual void OnDestroy()
-        {
-        }
-
-        /// <summary>
-        /// 当触发窗口的层级排序。
-        /// </summary>
-        protected void _OnSortDepth()
-        {
-            if (ListChild != null)
+            get => _visible;
+            set
             {
-                for (int i = 0; i < ListChild.Count; i++)
+                if (IsDestroyed || value == _visible) return;
+                _visible = value;
+                if (Root != null)
                 {
-                    ListChild[i].OnSortDepth();
+                    if (!value) _display = Root.style.display;
+                    Root.style.display = value ? _display : DisplayStyle.None;
                 }
+                VisibilityChanged();
             }
+        }
 
+        private StyleEnum<DisplayStyle> _display;
+        private bool _visible, _effective, _ownsRoot, _created, _hasUpdate;
+        private Action _release;
+        private readonly CancellationTokenSource _lifetime = new();
+        internal CancellationToken Lifetime => _lifetime.Token;
+        private readonly List<UIWidget> _children = new();
+        private readonly List<Action> _cleanup = new();
+        private readonly Dictionary<TextElement, string> _localized = new();
+        internal const string Boundary = "te-widget-scope";
+        private void VisibilityChanged()
+        {
+            var next = IsPrepare && Visible && (Parent == null || Parent._effective);
+            if (_effective == next) return;
+            _effective = next;
+            OnSetVisible(next);
+            foreach (UIBase child in _children.ToArray()) child.VisibilityChanged();
+        }
+
+        protected void Inject() => Injector?.Invoke(this);
+        protected virtual void ScriptGenerator() { }
+        protected virtual void UnbindGeneratedEvents() { }
+        protected virtual void BindMemberProperty() { }
+        protected virtual void RegisterEvent() { }
+        protected virtual void OnCreate() { }
+        protected virtual void OnRefresh() { }
+        protected virtual void OnUpdate() { }
+        protected virtual void OnDestroy() { }
+        protected virtual void OnSortDepth() { }
+        protected virtual void OnSetVisible(bool visible) { }
+        protected virtual bool HasData => true;
+
+        internal void Initialize(VisualElement root, UIBase parent, bool owns, bool visible, Action release = null)
+        {
+            Root = root ?? throw new ArgumentNullException(nameof(root));
+            _ownsRoot = owns;
+            _release = release;
+            Parent = parent;
+            if (parent != null)
+            {
+                parent._children.Add((UIWidget)this);
+                Root.AddToClassList(Boundary);
+            }
+            _visible = visible;
+            _display = Root.style.display;
+            if (!visible) Root.style.display = DisplayStyle.None;
+            _hasUpdate = ((Action)OnUpdate).Method.DeclaringType != typeof(UIBase);
+            Inject();
+            if (IsDestroyed) return;
+            ScriptGenerator();
+            if (IsDestroyed) return;
+            CollectLanguage(Root);
+            if (_localized.Count > 0)
+            {
+                Languages.OnLocalizeEvent += Localize;
+                Localize();
+            }
+            BindMemberProperty();
+            if (IsDestroyed) return;
+            RegisterEvent();
+            if (IsDestroyed) return;
+            _created = true;
+            OnCreate();
+            if (IsDestroyed) return;
+            IsPrepare = true;
+            Refresh();
+            if (!IsDestroyed) VisibilityChanged();
+        }
+
+        private void CollectLanguage(VisualElement node)
+        {
+            if (node != Root && node.ClassListContains(Boundary)) return;
+            if (node is TextElement text && node.ClassListContains("localize") && !string.IsNullOrEmpty(text.text))
+                _localized[text] = text.text;
+            foreach (var child in node.Children()) CollectLanguage(child);
+        }
+
+        private void Localize()
+        {
+            foreach (var pair in _localized)
+                pair.Key.text = Languages.GetTranslation(pair.Value) ?? pair.Value;
+        }
+
+        protected void RegisterLayoutChanged(VisualElement element, EventCallback<GeometryChangedEvent> callback)
+        {
+            element.RegisterCallback(callback);
+            _cleanup.Add(() => element.UnregisterCallback(callback));
+        }
+
+        public void Refresh()
+        {
+            if (!IsDestroyed && HasData) OnRefresh();
+        }
+
+        private int _lastFrame = -1;
+        internal void Tick()
+        {
+            if (!_effective || IsDestroyed || _lastFrame == Time.frameCount) return;
+            _lastFrame = Time.frameCount;
+            if (_hasUpdate) OnUpdate();
+            // Iterate from the end because a widget can destroy itself during Update.
+            for (int i = _children.Count - 1; i >= 0 && _effective; i--)
+                if (i < _children.Count) _children[i].Tick();
+        }
+
+        internal void SortChanged()
+        {
+            foreach (var child in _children.ToArray()) child.SortChanged();
             OnSortDepth();
         }
 
-
-        /// <summary>
-        /// 当触发窗口的层级排序。
-        /// </summary>
-        protected virtual void OnSortDepth()
+        // Generated lookups start at Root. A nested widget owns its subtree even when
+        // the nested element precedes a same-named field on the parent.
+        protected T Require<T>(T candidate, string name, string path) where T : VisualElement
         {
-        }
-
-        /// <summary>
-        /// 当因为全屏遮挡触或者窗口可见性触发窗口的显隐。
-        /// </summary>
-        protected virtual void OnSetVisible(bool visible)
-        {
-        }
-
-        internal void SetUpdateDirty()
-        {
-            _updateListValid = false;
-            if (Parent != null)
+            bool Owned(VisualElement item)
             {
-                Parent.SetUpdateDirty();
+                for (var p = item.parent; p != null && p != Root; p = p.parent)
+                    if (p.ClassListContains(Boundary)) return false;
+                return true;
             }
+            if (candidate != null && candidate != Root && Owned(candidate)) return candidate;
+            T match = null;
+            Root.Query<T>(name).ForEach(e => { if (e != Root && Owned(e)) match = e; });
+            if (match != null) return match;
+            var actual = Root.Q(name);
+            throw new InvalidOperationException($"[UI绑定失败] {GetType().Name} ({AssetName}) {path}: expected {typeof(T).Name}, actual {actual?.GetType().Name ?? "missing"}");
         }
 
-        #region FindChildComponent
+        protected void MarkWidget(VisualElement root) => root.AddToClassList(Boundary);
 
-        public Transform FindChild(string path)
+        private static void Attempt(Action action)
         {
-            return FindChildImp(rectTransform, path);
+            try { action?.Invoke(); }
+            catch (Exception ex) { Debug.LogException(ex); }
         }
 
-        public Transform FindChild(Transform trans, string path)
+        internal void DisposeTree()
         {
-            return FindChildImp(trans, path);
-        }
-
-        public T FindChildComponent<T>(string path) where T : Component
-        {
-            return FindChildComponentImp<T>(rectTransform, path);
-        }
-
-        public T FindChildComponent<T>(Transform trans, string path) where T : Component
-        {
-            return FindChildComponentImp<T>(trans, path);
-        }
-
-        private static Transform FindChildImp(Transform transform, string path)
-        {
-            var findTrans = transform.Find(path);
-            return findTrans != null ? findTrans : null;
-        }
-
-        private static T FindChildComponentImp<T>(Transform transform, string path) where T : Component
-        {
-            var findTrans = transform.Find(path);
-            if (findTrans != null)
+            if (IsDestroyed) return;
+            IsDestroyed = true;
+            IsPrepare = _effective = false;
+            Attempt(_lifetime.Cancel);
+            foreach (var child in _children.ToArray()) child.DisposeTree();
+            _children.Clear();
+            _spares.Clear();
+            if (Root != null)
             {
-                return findTrans.gameObject.GetComponent<T>();
+                Attempt(UnbindGeneratedEvents);
+                Languages.OnLocalizeEvent -= Localize;
+                _localized.Clear();
+                foreach (var cleanup in _cleanup) Attempt(cleanup);
+                _cleanup.Clear();
+                Attempt(RemoveAllUIEvent);
+                if (_created) Attempt(OnDestroy);
+                ToolkitImages.ReleaseTree(Root);
+                if (_ownsRoot) Root.RemoveFromHierarchy();
+                else Root.RemoveFromClassList(Boundary);
             }
-
-            return null;
+            Attempt(_release);
+            _release = null;
+            Parent?._children.Remove((UIWidget)this);
+            Parent = null;
+            Root = null;
+            _lifetime.Dispose();
         }
-
-        #endregion
-
-        #region UIEvent
 
         private GameEventMgr _eventMgr;
 
@@ -326,283 +253,8 @@ namespace GameLogic
             if (_eventMgr != null)
             {
                 MemoryPool.Release(_eventMgr);
+                _eventMgr = null;
             }
         }
-
-        #endregion
-
-        #region UIWidget
-
-        /// <summary>
-        /// 创建UIWidget通过父UI位置节点。
-        /// <remarks>因为资源实例已经存在父物体所以不需要异步。</remarks>
-        /// </summary>
-        /// <param name="goPath">父UI位置节点。</param>
-        /// <param name="visible">是否可见。</param>
-        /// <typeparam name="T">UIWidget。</typeparam>
-        /// <returns>UIWidget实例。</returns>
-        public T CreateWidget<T>(string goPath, bool visible = true) where T : UIWidget, new()
-        {
-            var goRootTrans = FindChild(goPath);
-
-            if (goRootTrans != null)
-            {
-                return CreateWidget<T>(goRootTrans.gameObject, visible);
-            }
-
-            return null;
-        }
-
-
-        /// <summary>
-        /// 创建UIWidget通过父UI位置节点。
-        /// <remarks>因为资源实例已经存在父物体所以不需要异步。</remarks>
-        /// </summary>
-        /// <param name="parentTrans"></param>
-        /// <param name="goPath">父UI位置节点。</param>
-        /// <param name="visible">是否可见。</param>
-        /// <typeparam name="T">UIWidget。</typeparam>
-        /// <returns>UIWidget实例。</returns>
-        public T CreateWidget<T>(Transform parentTrans, string goPath, bool visible = true) where T : UIWidget, new()
-        {
-            var goRootTrans = FindChild(parentTrans, goPath);
-            if (goRootTrans != null)
-            {
-                return CreateWidget<T>(goRootTrans.gameObject, visible);
-            }
-
-            return null;
-        }
-
-        /// <summary>
-        /// 创建UIWidget通过游戏物体。
-        /// <remarks>因为资源实例已经存在父物体所以不需要异步。</remarks>
-        /// </summary>
-        /// <param name="goRoot">游戏物体。</param>
-        /// <param name="visible">是否可见。</param>
-        /// <typeparam name="T">UIWidget。</typeparam>
-        /// <returns>UIWidget实例。</returns>
-        public T CreateWidget<T>(GameObject goRoot, bool visible = true) where T : UIWidget, new()
-        {
-            var widget = new T();
-            if (widget.Create(this, goRoot, visible))
-            {
-                return widget;
-            }
-
-            return null;
-        }
-
-        /// <summary>
-        /// 创建UIWidget通过资源定位地址。
-        /// </summary>
-        /// <param name="parentTrans">资源父节点。</param>
-        /// <param name="assetLocation">资源定位地址。</param>
-        /// <param name="visible">是否可见。</param>
-        /// <typeparam name="T">UIWidget。</typeparam>
-        /// <returns>UIWidget实例。</returns>
-        public T CreateWidgetByPath<T>(Transform parentTrans, string assetLocation, bool visible = true) where T : UIWidget, new()
-        {
-            GameObject goInst = UIModule.Resource.LoadGameObject(assetLocation, parent: parentTrans);
-            return CreateWidget<T>(goInst, visible);
-        }
-
-        /// <summary>
-        /// 创建UIWidget通过资源定位地址。
-        /// </summary>
-        /// <param name="parentTrans">资源父节点。</param>
-        /// <param name="assetLocation">资源定位地址。</param>
-        /// <param name="visible">是否可见。</param>
-        /// <typeparam name="T">UIWidget。</typeparam>
-        /// <returns>UIWidget实例。</returns>
-        public async UniTask<T> CreateWidgetByPathAsync<T>(Transform parentTrans, string assetLocation, bool visible = true) where T : UIWidget, new()
-        {
-            GameObject goInst = await UIModule.Resource.LoadGameObjectAsync(assetLocation, parentTrans, gameObject.GetCancellationTokenOnDestroy());
-            return CreateWidget<T>(goInst, visible);
-        }
-
-        /// <summary>
-        /// 根据prefab或者模版来创建新的 widget。
-        /// </summary>
-        /// <param name="goPrefab">资源创建副本。</param>
-        /// <param name="parentTrans">资源父节点。</param>
-        /// <param name="visible">是否可见。</param>
-        /// <typeparam name="T">UIWidget。</typeparam>
-        /// <returns>UIWidget实例。</returns>
-        public T CreateWidgetByPrefab<T>(GameObject goPrefab, Transform parentTrans = null, bool visible = true) where T : UIWidget, new()
-        {
-            var widget = new T();
-            if (!widget.CreateByPrefab(this, goPrefab, parentTrans, visible))
-            {
-                return null;
-            }
-
-            return widget;
-        }
-
-        /// <summary>
-        /// 通过UI类型来创建widget。
-        /// </summary>
-        /// <param name="parentTrans">资源父节点。</param>
-        /// <param name="visible">是否可见。</param>
-        /// <typeparam name="T">UIWidget。</typeparam>
-        /// <returns>UIWidget实例。</returns>
-        public T CreateWidgetByType<T>(Transform parentTrans, bool visible = true) where T : UIWidget, new()
-        {
-            return CreateWidgetByPath<T>(parentTrans, typeof(T).Name, visible);
-        }
-
-        /// <summary>
-        /// 通过UI类型来创建widget。
-        /// </summary>
-        /// <param name="parentTrans">资源父节点。</param>
-        /// <param name="visible">是否可见。</param>
-        /// <typeparam name="T">UIWidget。</typeparam>
-        /// <returns>UIWidget实例。</returns>
-        public async UniTask<T> CreateWidgetByTypeAsync<T>(Transform parentTrans, bool visible = true) where T : UIWidget, new()
-        {
-            return await CreateWidgetByPathAsync<T>(parentTrans, typeof(T).Name, visible);
-        }
-
-        /// <summary>
-        /// 调整图标数量。
-        /// </summary>
-        /// <remarks>常用于Icon创建。</remarks>
-        /// <param name="listIcon">存放Icon的列表。</param>
-        /// <param name="number">创建数目。</param>
-        /// <param name="parentTrans">资源父节点。</param>
-        /// <param name="prefab">资产副本。</param>
-        /// <param name="assetPath">资产地址。</param>
-        /// <typeparam name="T">图标类型。</typeparam>
-        public void AdjustIconNum<T>(List<T> listIcon, int number, Transform parentTrans, GameObject prefab = null, string assetPath = "")
-            where T : UIWidget, new()
-        {
-            if (listIcon == null)
-            {
-                listIcon = new List<T>();
-            }
-
-            if (listIcon.Count < number)
-            {
-                int needNum = number - listIcon.Count;
-                for (int iconIdx = 0; iconIdx < needNum; iconIdx++)
-                {
-                    T tmpT = prefab == null ? CreateWidgetByType<T>(parentTrans) : CreateWidgetByPrefab<T>(prefab, parentTrans);
-                    listIcon.Add(tmpT);
-                }
-            }
-            else if (listIcon.Count > number)
-            {
-                RemoveUnUseItem<T>(listIcon, number);
-            }
-        }
-
-        /// <summary>
-        /// 异步调整图标数量。
-        /// </summary>
-        /// <param name="listIcon"></param>
-        /// <param name="tarNum"></param>
-        /// <param name="parentTrans"></param>
-        /// <param name="prefab"></param>
-        /// <param name="assetPath"></param>
-        /// <param name="maxNumPerFrame"></param>
-        /// <param name="updateAction"></param>
-        /// <typeparam name="T"></typeparam>
-        public void AsyncAdjustIconNum<T>(List<T> listIcon, int tarNum, Transform parentTrans, GameObject prefab = null,
-            string assetPath = "", int maxNumPerFrame = 5,
-            Action<T, int> updateAction = null) where T : UIWidget, new()
-        {
-            AsyncAdjustIconNumInternal(listIcon, tarNum, parentTrans, maxNumPerFrame, updateAction, prefab, assetPath).Forget();
-        }
-
-        /// <summary>
-        /// 异步创建接口。
-        /// </summary>
-        /// <param name="listIcon"></param>
-        /// <param name="tarNum"></param>
-        /// <param name="parentTrans"></param>
-        /// <param name="maxNumPerFrame"></param>
-        /// <param name="updateAction"></param>
-        /// <param name="prefab"></param>
-        /// <param name="assetPath"></param>
-        /// <typeparam name="T"></typeparam>
-        private async UniTaskVoid AsyncAdjustIconNumInternal<T>(List<T> listIcon, int tarNum, Transform parentTrans, int maxNumPerFrame,
-            Action<T, int> updateAction, GameObject prefab, string assetPath) where T : UIWidget, new()
-        {
-            if (listIcon == null)
-            {
-                listIcon = new List<T>();
-            }
-
-            int createCnt = 0;
-
-            for (int i = 0; i < tarNum; i++)
-            {
-                T tmpT = null;
-                if (i < listIcon.Count)
-                {
-                    tmpT = listIcon[i];
-                }
-                else
-                {
-                    if (prefab == null)
-                    {
-                        tmpT = await CreateWidgetByPathAsync<T>(parentTrans, assetPath);
-                    }
-                    else
-                    {
-                        tmpT = CreateWidgetByPrefab<T>(prefab, parentTrans);
-                    }
-
-                    listIcon.Add(tmpT);
-                }
-
-                int index = i;
-                if (updateAction != null)
-                {
-                    updateAction(tmpT, index);
-                }
-
-                createCnt++;
-                if (createCnt >= maxNumPerFrame)
-                {
-                    createCnt = 0;
-                    await UniTask.Yield();
-                }
-            }
-
-            if (listIcon.Count > tarNum)
-            {
-                RemoveUnUseItem(listIcon, tarNum);
-            }
-        }
-
-        private void RemoveUnUseItem<T>(List<T> listIcon, int tarNum) where T : UIWidget
-        {
-            var removeIcon = new List<T>();
-            for (int iconIdx = 0; iconIdx < listIcon.Count; iconIdx++)
-            {
-                var icon = listIcon[iconIdx];
-                if (iconIdx >= tarNum)
-                {
-                    removeIcon.Add(icon);
-                }
-            }
-
-            for (var index = 0; index < removeIcon.Count; index++)
-            {
-                var icon = removeIcon[index];
-                listIcon.Remove(icon);
-                icon.OnDestroy();
-                icon.OnDestroyWidget();
-                ListChild.Remove(icon);
-                if (icon.gameObject != null)
-                {
-                    UnityEngine.Object.Destroy(icon.gameObject);
-                }
-            }
-        }
-
-        #endregion
     }
 }

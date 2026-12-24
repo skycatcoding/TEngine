@@ -104,10 +104,7 @@ namespace TEngine
             get => _showFullWindow;
             set
             {
-                if (_eventSystem != null)
-                {
-                    _eventSystem.SetActive(!value);
-                }
+                if (ToolkitHost.Active != null) ToolkitHost.Active.BlockInput(value);
 
                 _showFullWindow = value;
             }
@@ -140,8 +137,6 @@ namespace TEngine
             set => _windowScale = value;
         }
 
-        private GameObject _eventSystem;
-
         /// <summary>
         /// 游戏框架模块初始化。
         /// </summary>
@@ -150,7 +145,6 @@ namespace TEngine
             _instance = this;
             s_TextEditor = new TextEditor();
             _instance.gameObject.name = $"[{nameof(Debugger)}]";
-            _eventSystem = GameObject.Find("UIRoot/EventSystem");
         }
 
         private void OnDestroy()

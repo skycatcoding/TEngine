@@ -1,0 +1,17 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="RoleInfoWidget_Style.uss" />
+    <ui:VisualElement picking-mode="Ignore">
+        <ui:VisualElement class="bar" picking-mode="Ignore">
+            <ui:VisualElement name="m_goHpFill" class="fill-Hp" picking-mode="Ignore" />
+            <ui:Label name="m_tmpHpValue" text="HP:" class="font-number" picking-mode="Ignore" />
+        </ui:VisualElement>
+        <ui:VisualElement class="bar" picking-mode="Ignore">
+            <ui:VisualElement name="m_goMpFill" class="fill-Mp" picking-mode="Ignore" />
+            <ui:Label name="m_tmpMpValue" text="MP:" class="font-number" picking-mode="Ignore" />
+        </ui:VisualElement>
+        <ui:VisualElement class="bar" picking-mode="Ignore">
+            <ui:VisualElement name="m_goExpFill" class="fill-Exp" picking-mode="Ignore" />
+            <ui:Label name="m_tmpExpValue" text="EXP:" class="font-number" picking-mode="Ignore" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

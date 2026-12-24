@@ -10,6 +10,8 @@ namespace YooAsset.Editor
 {
     public class AssetBundleBuilder
     {
+        public static event Action<BuildParameters> BeforeBuild;
+
         private readonly BuildContext _buildContext = new BuildContext();
 
         /// <summary>
@@ -24,6 +26,12 @@ namespace YooAsset.Editor
             // 检测构建参数是否为空
             if (buildPipeline.Count == 0)
                 throw new Exception($"Build pipeline is empty !");
+
+            try { BeforeBuild?.Invoke(buildParameters); }
+            catch (Exception ex)
+            {
+                return new BuildResult { Success = false, FailedTask = "BeforeBuild", ErrorInfo = ex.Message, ErrorStack = ex.StackTrace };
+            }
 
             // 清空旧数据
             _buildContext.ClearAllContext();

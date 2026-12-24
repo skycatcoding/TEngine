@@ -1,5 +1,4 @@
 ﻿using UnityEngine;
-using UnityEngine.UI;
 
 namespace TEngine
 {
@@ -16,38 +15,6 @@ namespace TEngine
         }
 
         #region SetMaterial
-
-        public static void SetMaterial(this Image image, string location, bool isAsync = false, string packageName = "")
-        {
-            if (image == null)
-            {
-                throw new GameFrameworkException($"SetSprite failed. Because image is null.");
-            }
-
-            CheckResourceManager();
-
-            if (!isAsync)
-            {
-                Material material = _resourceManager.LoadAsset<Material>(location, packageName:packageName);
-                image.material = material;
-                AssetsReference.Ref(material, image.gameObject);
-            }
-            else
-            {
-                _resourceManager.LoadAsset<Material>(location, material =>
-                {
-                    if (image == null || image.gameObject == null)
-                    {
-                        _resourceManager.UnloadAsset(material);
-                        material = null;
-                        return;
-                    }
-
-                    image.material = material;
-                    AssetsReference.Ref(material, image.gameObject);
-                }, packageName);
-            }
-        }
 
         public static void SetMaterial(this SpriteRenderer spriteRenderer, string location, bool isAsync = false, string packageName = "")
         {

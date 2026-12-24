@@ -12,10 +12,7 @@ namespace TEngine
             public static void FixedMaterialShader_All(Transform transform)
             {
                 FixedMaterialShader_GameObject(transform);
-                FixedMaterialShader_UI(transform);
-                FixedMaterialShader_Tmp(transform);
             }
-
 
             /// <summary>
             /// 修复对象材质shader
@@ -33,40 +30,6 @@ namespace TEngine
 
                     renderer[i].sharedMaterials = mats;
                 }
-            }
-
-            /// <summary>
-            /// 修复ui上带的材质
-            /// </summary>
-            public static void FixedMaterialShader_UI(Transform transform)
-            {
-                UnityEngine.UI.Graphic[] graphics = transform.GetComponentsInChildren<UnityEngine.UI.Graphic>();
-                for (int i = 0; i < graphics.Length; i++)
-                {
-                    Material mat = graphics[i].material;
-                    if (mat != null)
-                    {
-                        mat.shader = Shader.Find(mat.shader.name);
-                    }
-                }
-            }
-
-            /// <summary>
-            /// 修复TMP字体
-            /// </summary>
-            public static void FixedMaterialShader_Tmp(Transform transform)
-            {
-#if TextMeshPro
-                TMPro.TextMeshProUGUI[] tmp = transform.GetComponentsInChildren<TMPro.TextMeshProUGUI>();
-                for (int i = 0; i < tmp.Length; i++)
-                {
-                    Material mat = tmp[i].fontSharedMaterial;
-                    if (mat != null)
-                    {
-                        mat.shader = Shader.Find(mat.shader.name);
-                    }
-                }
-#endif
             }
 
             /// <summary>

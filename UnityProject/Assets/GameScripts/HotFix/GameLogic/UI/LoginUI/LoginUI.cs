@@ -1,13 +1,20 @@
-﻿using UnityEngine.UI;
-using TEngine;
-using Log = TEngine.Log;
-
-namespace GameLogic
+﻿namespace GameLogic
 {
     [Window(UILayer.UI)]
-    class LoginUI : UIWindow
+    partial class LoginUI : UIWindow
     {
-        
+
+        private void OnAccountInputChanged(string value)
+        {
+        }
+
+        private void OnPasswordInputChanged(string value)
+        {
+        }
+
+        private void OnClickLoginBtn()
+        {
+        }
+
     }
 }
-

@@ -1,0 +1,4 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="TestUI_Style.uss" />
+    <ui:VisualElement name="m_goTest" picking-mode="Ignore" class="test-ui" />
+</ui:UXML>

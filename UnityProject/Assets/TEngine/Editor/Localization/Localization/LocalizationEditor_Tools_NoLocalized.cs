@@ -1,8 +1,6 @@
 ﻿using System.Collections.Generic;
-using TMPro;
 using UnityEditor;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace TEngine.Localization
 {
@@ -13,9 +11,9 @@ namespace TEngine.Localization
  	   				  _Tools_NoLocalized_Exclude;
 		const string _Help_Tool_NoLocalized = "This selects all labels in the current scene that don't have a Localized component.\n\nWhen Include or Exclude are set, labels will be filtered based on those settings.Separate by (,) if multiple strings are used.\n(e.g. Include:\"example,tutorial\")";
 		#endregion
-		
+
 		#region GUI Find NoLocalized Terms
-		
+
 		void OnGUI_Tools_NoLocalized()
 		{
 			//OnGUI_ScenesList();
@@ -25,13 +23,13 @@ namespace TEngine.Localization
 				_Tools_NoLocalized_Include = EditorPrefs.GetString ("_Tools_NoLocalized_Include", string.Empty);
 				_Tools_NoLocalized_Exclude = EditorPrefs.GetString ("_Tools_NoLocalized_Exclude", string.Empty);
 			}
-			
+
 			GUILayout.Space (5);
-			
+
 			GUI.backgroundColor = Color.Lerp (Color.gray, Color.white, 0.2f);
 			GUILayout.BeginVertical(LocalizeInspector.GUIStyle_OldTextArea, GUILayout.Height(1));
 			GUI.backgroundColor = Color.white;
-			
+
 			EditorGUILayout.HelpBox(_Help_Tool_NoLocalized, MessageType.Info);
 
 			GUILayout.Space(5);
@@ -46,20 +44,19 @@ namespace TEngine.Localization
 			GUILayout.EndHorizontal();
 
 			GUILayout.Space (5);
-			
+
 			GUILayout.BeginHorizontal ();
 			GUILayout.FlexibleSpace();
 			if (GUILayout.Button("Select No Localized Labels"))
 				EditorApplication.update += SelectNoLocalizedLabels;
 			GUILayout.FlexibleSpace();
 			GUILayout.EndHorizontal();
-			
+
 			GUILayout.EndVertical();
 		}
-		
+
 		#endregion
-		
-		
+
 		#region Find No Localized
 
 		void SelectNoLocalizedLabels()
@@ -80,18 +77,6 @@ namespace TEngine.Localization
 			if (uiLabels!=null && uiLabels.Length>0)
 				labels.AddRange(uiLabels);
 #endif
-			Text[] uiTexts = (Text[])Resources.FindObjectsOfTypeAll(typeof(Text));
-			if (uiTexts!=null && uiTexts.Length>0)
-				labels.AddRange(uiTexts);
-#if TextMeshPro
-			TextMeshPro[] tmpText = (TextMeshPro[])Resources.FindObjectsOfTypeAll(typeof(TextMeshPro));
-			if (tmpText!=null && tmpText.Length>0)
-				labels.AddRange(tmpText);
-
-			TextMeshProUGUI[] uiTextsUGUI = (TextMeshProUGUI[])Resources.FindObjectsOfTypeAll(typeof(TextMeshProUGUI));
-			if (uiTextsUGUI!=null && uiTextsUGUI.Length>0)
-				labels.AddRange(uiTextsUGUI);
-#endif
 #if TK2D
 			tk2dTextMesh[] tk2dTM = (tk2dTextMesh[])Resources.FindObjectsOfTypeAll(typeof(tk2dTextMesh));
 			if (tk2dTM!=null && tk2dTM.Length>0)
@@ -111,7 +96,7 @@ namespace TEngine.Localization
 				Excludes = _Tools_NoLocalized_Exclude.ToLower().Split(',', ';');
 
 			List<GameObject> Objs = new List<GameObject>();
-			
+
 			for (int i=0, imax=labels.Count; i<imax; ++i)
 			{
 				Component label = labels[i];
@@ -126,7 +111,7 @@ namespace TEngine.Localization
 
 				Objs.Add( labels[i].gameObject );
 			}
-			
+
 			if (Objs.Count>0)
 				Selection.objects = Objs.ToArray();
 			else

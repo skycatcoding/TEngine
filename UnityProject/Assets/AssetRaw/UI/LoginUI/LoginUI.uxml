@@ -1,0 +1,11 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="LoginUI_Style.uss" />
+    <ui:VisualElement class="te-screen safe-area">
+        <ui:VisualElement class="te-card">
+            <ui:Label text="登录" class="font-title" />
+            <ui:TextField name="m_inputAccount" label="账号" />
+            <ui:TextField name="m_inputPassword" label="密码" password="true" />
+            <ui:Button name="m_btnLogin" text="登录" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

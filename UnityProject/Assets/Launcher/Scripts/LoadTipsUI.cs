@@ -1,97 +1,56 @@
-﻿using UnityEngine;
-using UnityEngine.UI;
-using System;
+﻿using System;
+using UnityEngine.UIElements;
 
 namespace Launcher
 {
     public class LoadTipsUI : UIBase
     {
-        #region 脚本工具生成的代码
-
-        private Text m_textDesc;
-        private Button m_btnConfirm;
-        private Text m_textConfirm;
-        private Button m_btnUpdate;
-        private Text m_textUpdate;
-        private Button m_btnCancel;
-        private Text m_textCancel;
-
-        protected override void ScriptGenerator()
-        {
-            m_textDesc = FindChildComponent<Text>("BgImage/m_textDesc");
-            m_btnConfirm = FindChildComponent<Button>("BgImage/ButtonGroup/m_btnConfirm");
-            m_textConfirm = FindChildComponent<Text>("BgImage/ButtonGroup/m_btnConfirm/m_textConfirm");
-            m_btnUpdate = FindChildComponent<Button>("BgImage/ButtonGroup/m_btnUpdate");
-            m_textUpdate = FindChildComponent<Text>("BgImage/ButtonGroup/m_btnUpdate/m_textUpdate");
-            m_btnCancel = FindChildComponent<Button>("BgImage/ButtonGroup/m_btnCancel");
-            m_textCancel = FindChildComponent<Text>("BgImage/ButtonGroup/m_btnCancel/m_textCancel");
-            m_btnConfirm.onClick.AddListener(OnClickConfirmBtn);
-            m_btnUpdate.onClick.AddListener(OnClickUpdateBtn);
-            m_btnCancel.onClick.AddListener(OnClickCancelBtn);
-        }
-
-        #endregion
-
-        private const string m_cancelText = "Cancel";
-        private const string m_confirmText = "Confirm";
-        private const string m_updateText = "Update";
-
+        private Button _confirm, _cancel, _update;
         public Action OnConfirmClick { get; set; }
         public Action OnUpdateClick { get; set; }
         public Action OnCancelClick { get; set; }
+        protected override void ScriptGenerator()
+        {
+            _confirm = Root.Q<Button>("m_btnConfirm");
+            _update = Root.Q<Button>("m_btnUpdate");
+            _cancel = Root.Q<Button>("m_btnCancel");
+            _confirm.clicked += Confirm;
+            _update.clicked += UpdateClick;
+            _cancel.clicked += Cancel;
+        }
+
+        protected override void Unbind()
+        {
+            _confirm.clicked -= Confirm;
+            _update.clicked -= UpdateClick;
+            _cancel.clicked -= Cancel;
+            OnConfirmClick = OnCancelClick = OnUpdateClick = null;
+        }
 
         public override void OnInit(object data)
         {
             base.OnInit(data);
-            m_textCancel.text = m_cancelText;
-            m_textUpdate.text = m_updateText;
-            m_textConfirm.text = m_confirmText;
-
-            m_btnUpdate.gameObject.SetActive(false);
-            m_btnCancel.gameObject.SetActive(false);
-            m_btnConfirm.gameObject.SetActive(false);
-
-            m_textDesc.text = data?.ToString();
+            Root.Q<Label>("m_textDesc").text = data?.ToString();
+            SetAllCallback(null, null, null);
         }
 
         public void SetAllCallback(Action onConfirm, Action onUpdate, Action onCancel)
         {
-            m_btnUpdate.gameObject.SetActive(false);
-            m_btnCancel.gameObject.SetActive(false);
-            m_btnConfirm.gameObject.SetActive(false);
-            if (onConfirm != null)
-            {
-                OnConfirmClick = onConfirm;
-                m_btnConfirm.gameObject.SetActive(true);
-            }
-            if (onUpdate != null)
-            {
-                OnUpdateClick = onUpdate;
-                m_btnUpdate.gameObject.SetActive(true);
-            }
-            if (onCancel != null)
-            {
-                OnCancelClick = onCancel;
-                m_btnCancel.gameObject.SetActive(true);
-            }
+            OnConfirmClick = onConfirm;
+            OnUpdateClick = onUpdate;
+            OnCancelClick = onCancel;
+            _confirm.style.display = onConfirm == null ? DisplayStyle.None : DisplayStyle.Flex;
+            _update.style.display = onUpdate == null ? DisplayStyle.None : DisplayStyle.Flex;
+            _cancel.style.display = onCancel == null ? DisplayStyle.None : DisplayStyle.Flex;
         }
 
-        private void OnClickUpdateBtn()
+        private void Confirm() => Invoke(OnConfirmClick);
+        private void Cancel() => Invoke(OnCancelClick);
+        private void UpdateClick() => Invoke(OnUpdateClick);
+        private void Invoke(Action callback)
         {
-            OnUpdateClick?.Invoke();
             Close();
-        }
-
-        private void OnClickCancelBtn()
-        {
-            OnCancelClick?.Invoke();
-            Close();
-        }
-
-        private void OnClickConfirmBtn()
-        {
-            OnConfirmClick?.Invoke();
-            Close();
+            callback?.Invoke();
         }
     }
 }

@@ -1,0 +1,10 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="LogUI_Style.uss" />
+    <ui:VisualElement class="te-screen te-overlay safe-area">
+        <ui:VisualElement class="te-card log">
+            <ui:Label text="运行异常" class="font-title" />
+            <ui:ScrollView><ui:Label name="m_textError" /></ui:ScrollView>
+            <ui:Button name="m_btnClose" text="关闭" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

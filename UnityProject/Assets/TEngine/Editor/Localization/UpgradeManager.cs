@@ -30,7 +30,7 @@ namespace TEngine.Localization
 			if (mAlreadyCheckedPlugins && !bForce)
 				return;
 			mAlreadyCheckedPlugins = true;
-			
+
 			EnablePlugins(bForce);
 			CreateLanguageSources();
 			//CreateScriptLocalization();
@@ -55,7 +55,6 @@ namespace TEngine.Localization
 			return !EditorPrefs.GetBool(EditorPrefs_AutoEnablePlugins, true);
 		}
 
-
 		[MenuItem( "Tools/I2 Localization/Enable Plugins/Disable Auto Detection", false, 2 )]
 		public static void DisableAutoCheckPlugins()
 		{
@@ -67,14 +66,12 @@ namespace TEngine.Localization
 			return EditorPrefs.GetBool(EditorPrefs_AutoEnablePlugins, true);
 		}
 
-
         [MenuItem("Tools/I2 Localization/Toggle Highlight Localized", false, 17)]
         public static void ToogleH()
         {
             LocalizationManager.HighlightLocalizedTargets = !LocalizationManager.HighlightLocalizedTargets;
             LocalizationManager.LocalizeAll(true);
         }
-
 
         [MenuItem("Tools/I2 Localization/Create Temp")]
         public static void CreateTemp()
@@ -84,9 +81,6 @@ namespace TEngine.Localization
                 source.AddTerm("Term " + i, eTermType.Text, false);
             source.UpdateDictionary(true);
         }
-
-
-
 
         public static void EnablePlugins( bool bForce = false )
 		{
@@ -113,16 +107,15 @@ namespace TEngine.Localization
 		static void EnablePluginsOnPlatform( BuildTargetGroup Platform )
 		{
 			string Settings = PlayerSettings.GetScriptingDefineSymbolsForGroup(Platform );
-			
+
 			bool HasChanged = false;
 			List<string> symbols = new List<string>( Settings.Split(';'));
-			
+
 			HasChanged |= UpdateSettings("NGUI",  "NGUIDebug",  	  			"", ref symbols);
 			HasChanged |= UpdateSettings("DFGUI", "dfPanel", 	  				"", ref symbols);
 			HasChanged |= UpdateSettings("TK2D",  "tk2dTextMesh", 				"", ref symbols);
-			HasChanged |= UpdateSettings( "TextMeshPro", "TMPro.TMP_FontAsset", "TextMeshPro", ref symbols );
 			HasChanged |= UpdateSettings( "SVG", "SVGImporter.SVGAsset",		"", ref symbols );
-            
+
 			if (HasChanged)
 			{
 				try
@@ -140,7 +133,7 @@ namespace TEngine.Localization
 				}
 			}
 		}
-		
+
 		static bool UpdateSettings( string mPlugin, string mType, string AssemblyType, ref List<string> symbols)
 		{
 			try
@@ -161,9 +154,8 @@ namespace TEngine.Localization
 				if (!hasPluginClass)
 					hasPluginClass = typeof( Localize ).Assembly.GetType( mType, false )!=null;
 
-				
 				bool hasPluginDef = symbols.IndexOf(mPlugin)>=0;
-				
+
 				if (hasPluginClass != hasPluginDef)
 				{
 					if (hasPluginClass) symbols.Add(mPlugin);
@@ -175,9 +167,9 @@ namespace TEngine.Localization
 			{
 			}
 			return false;
-			
+
 		}
-		
+
 		//[MenuItem( "Tools/I2 Localization/Create I2Languages", false, 1)]
 		public static LanguageSourceAsset CreateLanguageSources()
 		{
@@ -186,23 +178,23 @@ namespace TEngine.Localization
 			{
 				return globalSourcesAsset;
 			}
-			
+
 			var asset = ScriptableObject.CreateInstance<LanguageSourceAsset>();
 
 			var assetFolder = Application.dataPath + I2GlobalSourcesEditorFolderPath.Replace("Assets", "");
 			if (!Directory.Exists(assetFolder))
 				Directory.CreateDirectory(assetFolder);
-            
+
 			AssetDatabase.CreateAsset(asset, I2GlobalSourcesEditorPath);
 			AssetDatabase.SaveAssets();
 			AssetDatabase.Refresh();
-			
+
 			return asset;
-			
+
 #if false
 			if (LocalizationManager.GlobalSources==null || LocalizationManager.GlobalSources.Length==0)
 				return;
-			
+
 			Object GlobalSource = Resources.Load(LocalizationManager.GlobalSources[0]);
             LanguageSourceData sourceData = null;
             string sourcePath = null;
@@ -257,7 +249,7 @@ namespace TEngine.Localization
         {
             Application.OpenURL(LocalizeInspector.HelpURL_Documentation);
         }
-        
+
         private const string I2GlobalSourcesEditorFolderPath = "Assets/Editor/I2Localization";
         private const string I2GlobalSourcesEditorPath = "Assets/Editor/I2Localization/I2Languages.asset";
 
@@ -268,30 +260,29 @@ namespace TEngine.Localization
 
 	        if (globalSourcesAsset == null)
 		        Debug.LogError($"没有找到数据源 {I2GlobalSourcesEditorPath}");
-            
+
 	        Selection.activeObject = globalSourcesAsset;
 #if false
 			CreateLanguageSources();
             LanguageSourceAsset GO = Resources.Load<LanguageSourceAsset>(LocalizationManager.GlobalSources[0]);
             if (GO == null)
                 Debug.Log("Unable to find Global Language at Assets/Resources/" + LocalizationManager.GlobalSources[0] + ".asset");
-            
+
             Selection.activeObject = GO;      
 #endif
         }
-
 
         /*static void CreateScriptLocalization()
 		{
 			string[] assets = AssetDatabase.FindAssets("ScriptLocalization");
 			if (assets.Length>0)
 				return;
-			
+
 			string ScriptsFolder = "Assets";
 			string ScriptText = LocalizationEditor.mScriptLocalizationHeader + "	}\n}";
-			
+
 			System.IO.File.WriteAllText(ScriptsFolder + "/ScriptLocalization.cs", ScriptText);
-			
+
 			AssetDatabase.SaveAssets();
 			AssetDatabase.Refresh();
 		}*/
@@ -301,10 +292,10 @@ namespace TEngine.Localization
 			string[] assets = AssetDatabase.FindAssets("LocalizationManager");
 			if (assets.Length==0)
 				return string.Empty;
-			
+
 			string PluginPath = AssetDatabase.GUIDToAssetPath(assets[0]);
 			PluginPath = PluginPath.Substring(0, PluginPath.Length - "/Scripts/LocalizationManager.cs".Length);
-			
+
 			return PluginPath;
 		}
 

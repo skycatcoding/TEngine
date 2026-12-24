@@ -1,0 +1,13 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="LoadTipsUI_Style.uss" />
+    <ui:VisualElement class="te-screen te-overlay safe-area">
+        <ui:VisualElement class="te-card">
+            <ui:Label name="m_textDesc" />
+            <ui:VisualElement class="te-row">
+                <ui:Button name="m_btnConfirm" text="Confirm" />
+                <ui:Button name="m_btnUpdate" text="Update" />
+                <ui:Button name="m_btnCancel" text="Cancel" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

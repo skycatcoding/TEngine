@@ -1,0 +1,12 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="LoadUpdateUI_Style.uss" />
+    <ui:VisualElement class="te-screen safe-area loading">
+        <ui:VisualElement class="te-card">
+            <ui:Label class="font-title" text="TEngine" />
+            <ui:Label name="m_textUpdateDesc" />
+            <ui:ProgressBar name="m_scrollBarProgress" low-value="0" high-value="1" />
+            <ui:Label name="m_textVersion" />
+            <ui:Label name="m_textLabelAppid" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

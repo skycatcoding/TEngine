@@ -70,7 +70,6 @@ public class EventInterfaceGenerator : ISourceGenerator
         sb.AppendLine($"//------------------------------------------------------------------------------");
         sb.AppendLine();
         sb.AppendLine($"using UnityEngine;");
-        sb.AppendLine($"using UnityEngine.UI;");
         sb.AppendLine($"using {Definition.FrameworkNameSpace};");
         sb.AppendLine();
         sb.AppendLine($"namespace {Definition.NameSpace}");
@@ -107,7 +106,6 @@ public class EventInterfaceGenerator : ISourceGenerator
         sb.AppendLine($"//------------------------------------------------------------------------------");  
         sb.AppendLine();  
         sb.AppendLine($"using UnityEngine;");  
-        sb.AppendLine($"using UnityEngine.UI;");  
         sb.AppendLine($"using {Definition.FrameworkNameSpace};");  
         sb.AppendLine();  
         sb.AppendLine($"namespace {Definition.NameSpace}");  
@@ -141,7 +139,6 @@ public class EventInterfaceGenerator : ISourceGenerator
         sb.AppendLine($"//------------------------------------------------------------------------------");  
         sb.AppendLine();  
         sb.AppendLine($"using UnityEngine;");  
-        sb.AppendLine($"using UnityEngine.UI;");  
         sb.AppendLine($"using {Definition.FrameworkNameSpace};");  
         sb.AppendLine();  
         sb.AppendLine($"namespace {Definition.NameSpace}");  

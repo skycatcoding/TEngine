@@ -33,11 +33,6 @@
             "define": "UNITASK_PARTICLESYSTEM_SUPPORT"
         },
         {
-            "name": "com.unity.ugui",
-            "expression": "",
-            "define": "UNITASK_UGUI_SUPPORT"
-        },
-        {
             "name": "com.unity.modules.unitywebrequest",
             "expression": "",
             "define": "UNITASK_WEBREQUEST_SUPPORT"

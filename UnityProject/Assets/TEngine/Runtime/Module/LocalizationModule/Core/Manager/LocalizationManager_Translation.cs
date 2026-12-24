@@ -1,7 +1,6 @@
 ﻿using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
-using UnityEditor;
 using UnityEngine;
 
 namespace TEngine.Localization
@@ -19,7 +18,6 @@ namespace TEngine.Localization
 
         public static bool HighlightLocalizedTargets = false;
 
-
         #endregion
 
         public static string GetTranslation(string Term, bool FixForRTL = true, int maxLineLengthForRTL = 0, bool ignoreRTLnumbers = true, bool applyParameters = false, GameObject localParametersRoot = null, string overrideLanguage = null, bool allowLocalizedParameters=true)
@@ -33,7 +31,6 @@ namespace TEngine.Localization
         {
             return GetTranslation(Term, FixForRTL, maxLineLengthForRTL, ignoreRTLnumbers, applyParameters, localParametersRoot, overrideLanguage, allowLocalizedParameters);
         }
-
 
         public static bool TryGetTranslation(string Term, out string Translation, bool FixForRTL = true, int maxLineLengthForRTL = 0, bool ignoreRTLnumbers = true, bool applyParameters = false, GameObject localParametersRoot = null, string overrideLanguage = null, bool allowLocalizedParameters=true)
         {
@@ -73,13 +70,12 @@ namespace TEngine.Localization
             obj = ResourceManager.pInstance.GetAsset<T>(AssetName);
             return obj;
         }
-        
+
         public static T GetTranslatedObjectByTermName<T>( string Term, Localize optionalLocComp=null) where T : Object
         {
             string    translation = GetTranslation(Term, FixForRTL: false);
             return GetTranslatedObject<T>(translation);
         }
-        
 
         public static string GetAppName(string languageCode)
         {
@@ -163,7 +159,6 @@ namespace TEngine.Localization
         }
         #endif
 
-
         public static List<string> GetCategories ()
 		{
 			List<string> Categories = new List<string> ();
@@ -171,8 +166,6 @@ namespace TEngine.Localization
 				Sources[i].GetCategories(false, Categories);
 			return Categories;
 		}
-
-
 
 		public static List<string> GetTermsList ( string Category = null )
 		{

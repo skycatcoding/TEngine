@@ -1,7 +1,5 @@
-﻿using System;
-using System.Collections.Generic;
-using Cysharp.Threading.Tasks;
-using UnityEngine.UI;
+﻿using System.Collections.Generic;
+using UnityEngine.UIElements;
 
 namespace GameLogic
 {
@@ -12,44 +10,35 @@ namespace GameLogic
 
         #region 脚本工具生成的代码
 
-        private Text m_textError;
+        private Label m_textError;
         private Button m_btnClose;
 
         protected override void ScriptGenerator()
         {
-            m_textError = FindChildComponent<Text>("m_textError");
-            m_btnClose = FindChildComponent<Button>("m_btnClose");
-            m_btnClose.onClick.AddListener(OnClickCloseBtn);
+            m_textError = Root.Q<Label>("m_textError");
+            m_btnClose = Root.Q<Button>("m_btnClose");
+            m_btnClose.clicked += OnClickCloseBtn;
         }
 
         #endregion
 
-        #region 事件
+        protected override void UnbindGeneratedEvents()
+        {
+            if (m_btnClose != null) m_btnClose.clicked -= OnClickCloseBtn;
+        }
 
         private void OnClickCloseBtn()
         {
-            PopErrorLog().Forget();
+            if (_errorTextString.Count > 0) _errorTextString.Pop();
+            if (_errorTextString.Count == 0) Close();
+            else m_textError.text = _errorTextString.Peek();
         }
-
-        #endregion
 
         protected override void OnRefresh()
         {
-            _errorTextString.Push(UserData.ToString());
-            m_textError.text = UserData.ToString();
-        }
-
-        private async UniTaskVoid PopErrorLog()
-        {
-            if (_errorTextString.Count <= 0)
-            {
-                await UniTask.Yield();
-                Close();
-                return;
-            }
-
-            string error = _errorTextString.Pop();
-            m_textError.text = error;
+            var message = UserData?.ToString() ?? string.Empty;
+            _errorTextString.Push(message);
+            m_textError.text = message;
         }
     }
 }
